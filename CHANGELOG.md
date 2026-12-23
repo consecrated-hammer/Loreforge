@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-23
+
+- **A new page in the lore.** Loreforge is ready for Retail 12.1.7, so WoW stops calling it out of date. No, that will not be on the quiz.
+
 ## [1.5.0] - 2026-11-19
 
 - **Forever:** Gather round the questions. Sit at a campfire to try Quick play or Campfire challenge. The challenge lasts until you stand, and gives you time for one last question. Choose Ask me, Auto-start or Off under Quick play > Camping.

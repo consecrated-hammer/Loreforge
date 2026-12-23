@@ -104,7 +104,7 @@ jobs:
       # DISCORD_ROLE_ID repository variable pings that addon's role. Skipped
       # for pre-releases, and a failed post never fails the release.
       - name: Announce on Discord
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ !contains(github.ref_name, '-') && vars.ANNOUNCE_RELEASES != 'off' }}
         continue-on-error: true
         env:
           WEBHOOK: ${{ secrets.RELEASES_WEBHOOK_URL }}
