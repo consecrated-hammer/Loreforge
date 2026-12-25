@@ -5,6 +5,11 @@ local addonName, ns = ...
 -- tools/whatsnew_check.py fails the release without one. A `page` adds a
 -- link to that settings page.
 ns.WHATS_NEW = {
+    { version = "1.6.0", date = "2026-12-25", items = {
+        { title = "'Tis the season to be quizzed", text = "Holiday questions turn up more often while their holiday is running, starting with Winter Veil. Change the boost, or show them all year, under Play > Categories.", kind = "new" },
+        { title = "1,320 more ways to be wrong", text = "The question bank has grown to 2,320, with 18 new categories covering mounts, pets, professions, dragons, holidays and the quests that ruined your day.", kind = "new" },
+        { title = "Fresh paint", text = "Every new category has its own painting, from a proud armoured ram to a cosy inn hearth.", kind = "new" },
+    } },
     { version = "1.5.1", date = "2026-12-23", items = {
         { title = "A new page in the lore", text = "Loreforge is ready for Retail 12.1.7, so WoW stops calling it out of date. No, that will not be on the quiz.", client = "retail", kind = "improved" },
     } },

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
+- **'Tis the season to be quizzed.** Holiday questions turn up more often while their holiday is running, starting with the Feast of Winter Veil. Out of season, they stay hidden. Change either under Play > Categories.
+- **1,320 more ways to be wrong.** The question bank has grown from 1,000 to 2,320.
+- **Eighteen new categories.** Try mounts, pets, professions, pop-culture nods, gnomish inventions, dragons, the comforts of a good inn and the quests that ruined your day, plus ten new holiday categories.
+- Every new category has its own painting, from a proud armoured ram to a cosy inn hearth.
+
 ## [1.5.1] - 2026-12-23
 
 - **A new page in the lore.** Loreforge is ready for Retail 12.1.7, so WoW stops calling it out of date. No, that will not be on the quiz.

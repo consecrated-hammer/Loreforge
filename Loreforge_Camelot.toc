@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Loreforge (WoW Forever)
 ## Author: consecrated-hammer
-## Version: 1.5.1
-## X-ReleaseDate: 2026-12-23
+## Version: 1.6.0
+## X-ReleaseDate: 2026-12-25
 ## Notes: Host group and guild trivia with manual or automatic rounds, scores and records.
 ## AllowLoadGameType: camelot
 ## OptionalDeps: LibTaxiData
@@ -37,4 +37,5 @@ Player.lua
 Probe.lua
 QuickPlay.lua
 Daily.lua
+Seasons.lua
 QuickCard.lua
