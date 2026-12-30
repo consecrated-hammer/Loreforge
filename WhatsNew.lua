@@ -6,7 +6,7 @@ local addonName, ns = ...
 -- link to that settings page.
 ns.WHATS_NEW = {
     { version = "1.7.0", date = "2026-12-30", items = {
-        { title = "A proper binding", text = "Loreforge's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window. The quiz windows dress to match.", kind = "new" },
+        { title = "A proper binding", text = "Loreforge's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window, or go Random for a new look every time. The quiz windows dress to match.", kind = "new" },
         { title = "Home colours", text = "Your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.", client = "forever", kind = "new" },
         { title = "Meet the family", text = "Everything else from the same forge, on one page. Point at a card to flip it over, click it for the CurseForge link.", kind = "new", page = "More addons" },
     } },
