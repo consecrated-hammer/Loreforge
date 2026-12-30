@@ -5,7 +5,7 @@ local function eq(a, b, why) assert(a == b, why .. ': ' .. tostring(a) .. ' ~= '
 -- The game windows under HammerCore's Classic theme: its framed edge is
 -- 11px, so the header bar, body, timer and art all sit inside it.
 wow.Install({ Loreforge = { Version = '0.1.1' } })
-LoreforgeDB = { windowOpacity = 0.83 }
+LoreforgeDB = { windowOpacity = 0.83, hammerCore = { skin = 'plain' } }
 local now = 100
 GetTime = function() return now end
 InCombatLockdown = function() return false end

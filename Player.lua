@@ -264,7 +264,7 @@ local function create()
         self.tick = 0
         Player.UpdateTimer()
     end)
-    if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = f:GetName() end
+    HC.CloseOnEscape(f)
     Player.drawing = true
     f:Hide()
     Player.drawing = false
@@ -952,7 +952,14 @@ end
 -- ── Visibility ─────────────────────────────────────────────────────────────
 
 local function open()
+    local before = Player.frame
+    HC.Skin.CatchUp(Player)
     local f = create()
+    if f ~= before then
+        Player.anchoredInvite = nil
+        HEADER = f.inset + ns.WINDOW_BAR + 23
+        Player.ApplyScale()
+    end
     f.lfOpening = not f:IsShown()
     if ns.hostFrame then f:SetFrameLevel(ns.hostFrame:GetFrameLevel() + 10) end
     Player.hiddenFor = nil
@@ -968,6 +975,11 @@ local function open()
         Player.drawing = false
     end
 end
+
+-- A quiz on screen, or waiting behind the restore button, keeps its look.
+HC.Skin.Own({ owner = Player, fields = { "frame", "restore" }, busy = function()
+    return (Player.frame ~= nil and Player.frame:IsShown()) or (Player.restore ~= nil and Player.restore:IsShown())
+end })
 
 local function close()
     local f = Player.frame

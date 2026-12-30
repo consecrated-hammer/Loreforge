@@ -6,6 +6,7 @@ local wow = { printed = {}, frames = {}, regions = {}, reloads = 0, popups = {},
 
 local Widget = {}
 local methods = {}
+wow.methods = methods -- client.lua adds combat protection and real events here
 
 -- Like the client, showing a hidden frame runs its OnShow.
 function methods:Show()
@@ -37,6 +38,7 @@ function methods:SetWidth(w) self.width = w end
 function methods:SetHeight(h) self.height = h end
 function methods:GetWidth() return self.width or 0 end
 function methods:GetHeight() return self.height or 0 end
+function methods:GetSize() return self.width or 0, self.height or 0 end
 function methods:SetPoint(...) self.points[#self.points + 1] = { ... } end
 function methods:ClearAllPoints() self.points = {} end
 function methods:GetPoint() local p = self.points[1] or {}; return p[1], p[2], p[3], p[4], p[5] end
@@ -69,6 +71,21 @@ end
 function methods:GetHighlightTexture() return self.highlight end
 function methods:CreateFontString() return wow.CreateRegion(self, "FontString") end
 function methods:CreateTexture() return wow.CreateRegion(self, "Texture") end
+function methods:CreateMaskTexture() return wow.CreateRegion(self, "MaskTexture") end
+function methods:AddMaskTexture(mask)
+    self.masks = rawget(self, "masks") or {}
+    self.masks[mask] = true
+end
+function methods:RemoveMaskTexture(mask)
+    if rawget(self, "masks") then self.masks[mask] = nil end
+end
+function methods:SetTexCoord(...) self.texCoord = { ... } end
+function methods:GetTexCoord()
+    local c = rawget(self, "texCoord") or { 0, 1, 0, 1 }
+    if #c == 8 then return unpack(c) end
+    return c[1], c[3], c[1], c[4], c[2], c[3], c[2], c[4]
+end
+function methods:SetSwipeTexture(texture, ...) self.swipeTexture, self.swipeColour = texture, { ... } end
 function methods:Raise() self.raised = true end
 function methods:EnableMouse(enabled) self.mouseEnabled = enabled end
 function methods:SetBackdrop(backdrop) self.backdrop = backdrop end
@@ -130,6 +147,7 @@ function wow.Install(metadata)
     wow.sentMessages = {}
     wow.frames = {}
     wow.regions = {}
+    CreateColor = CreateColor or function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
     CreateFrame = wow.CreateFrame
     UIParent = wow.CreateFrame("Frame", "UIParent")
     Minimap = wow.CreateFrame("Frame", "Minimap")

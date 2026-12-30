@@ -499,13 +499,21 @@ local windows = {}
 -- only its edge and a separate body texture carries the fill. Its alpha is
 -- the Window opacity; text and controls never fade.
 local function applyOpacity(win)
+    local alpha = ns.GetWindowOpacity and ns.GetWindowOpacity() or 1
+    -- A painted theme draws its own board and frame.
+    win.lfPainted = T.Opacity(win, alpha)
+    win.hcBody:SetShown(not win.lfPainted)
+    if win.lfPainted then
+        if win.lfParchment then win.lfParchment:Hide() end
+        return
+    end
     local r, g, b = T.Unpack("content")
-    win.hcBody:SetColorTexture(r, g, b, ns.GetWindowOpacity and ns.GetWindowOpacity() or 1)
+    win.hcBody:SetColorTexture(r, g, b, alpha)
     local br, bg, bb = T.Unpack("outer")
     if win.SetBackdropColor then win:SetBackdropColor(br, bg, bb, 0) end
     if win.lfParchment then
         local tint = ns.Flair.PARCHMENT
-        win.lfParchment:SetColorTexture(tint[1], tint[2], tint[3], tint[4] * (ns.GetWindowOpacity and ns.GetWindowOpacity() or 1))
+        win.lfParchment:SetColorTexture(tint[1], tint[2], tint[3], tint[4] * alpha)
     end
 end
 
@@ -546,7 +554,7 @@ function ns.WindowChrome(win, spec)
     header:SetPoint("TOPLEFT", inset, -inset)
     header:SetPoint("TOPRIGHT", -inset, -inset)
     header:SetHeight(BAR)
-    T.Fill(header:CreateTexture(nil, "BACKGROUND"), "header"):SetAllPoints()
+    T.Header(header)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function()
@@ -657,7 +665,7 @@ local function createHost()
         ns.Flair.StopAll(self)
         if not InCombatLockdown() then UnregisterStateDriver(self, "visibility") end
     end)
-    if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = f:GetName() end
+    HC.CloseOnEscape(f)
 
     -- Text tabs in the header bar, just right of the title.
     local strip = ns.TabStrip(header, BAR, function(first) first:SetPoint("LEFT", f.title, "RIGHT", 20, 0) end)
@@ -857,7 +865,9 @@ end
 function ns.OpenHost(tab)
     if InCombatLockdown() then HC.Print("Loreforge opens outside combat."); return end
     if ns.game:Active() and ns.Restricted() then ns.game:Pause("Chat is restricted. Resume when it's safe.") end
+    HC.Skin.CatchUp(ns)
     if not ns.hostFrame then createHost() end
+    ns.ApplyHostScale()
     ns.hostTab = tab or ns.hostTab or "play"
     RegisterStateDriver(ns.hostFrame, "visibility", "[combat] hide; show")
     ns.hostFrame:Show()
@@ -867,6 +877,11 @@ end
 function ns.ApplyHostScale()
     if ns.hostFrame and not InCombatLockdown() then ns.hostFrame:SetScale(ns.db.hostScale or 1) end
 end
+
+-- An open host window keeps its look until it's closed: a game may be running,
+-- and combat locks the frame.
+HC.Skin.Own({ owner = ns, fields = { "hostFrame" },
+    busy = function() return InCombatLockdown() or (ns.hostFrame ~= nil and ns.hostFrame:IsShown()) end })
 
 local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
 

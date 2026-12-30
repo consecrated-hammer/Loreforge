@@ -17,6 +17,8 @@ ns.LIMITS = { rounds = { 1, 10, 1 }, perRound = { 1, 50, 1 }, seconds = { 5, 60,
 HC:Init({
     name = "Loreforge", command = "loreforge", aliases = { "lf" }, savedVariable = "LoreforgeDB",
     icon = "Interface\\Icons\\INV_Misc_Book_09", db = function() return ns.db end,
+    -- Painted window themes; the player picks in the settings footer.
+    skins = { default = "ivy" },
     whatsNew = ns.WHATS_NEW,
     -- Flight challenge and the takeoff prompt; LibTaxiData is a dependency.
     flights = true,

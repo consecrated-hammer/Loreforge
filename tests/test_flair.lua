@@ -9,7 +9,7 @@ for _, toc in ipairs({ 'Loreforge.toc', 'Loreforge_Camelot.toc' }) do
     for _, theme in ipairs({ 'modern', 'classic' }) do
         wow.Install({ Loreforge = { Version = '0.1.1' } })
         wow.groups = {}
-        LoreforgeDB = nil
+        LoreforgeDB = { hammerCore = { skin = "plain" } }
         local now = 100
         GetTime = function() return now end
         InCombatLockdown = function() return false end
@@ -307,7 +307,7 @@ for _, toc in ipairs({ 'Loreforge.toc', 'Loreforge_Camelot.toc' }) do
         local Settings = ns.HammerCore.Settings
         Settings:Show('Interface')
         eq(next(Settings.errors or {}), nil, label .. 'the Interface page builds')
-        for _, name in ipairs({ 'FLAIR', 'Storybook style', 'Animations', 'Tavern banter', 'Streak flair' }) do
+        for _, name in ipairs({ 'Flair', 'Storybook style', 'Animations', 'Tavern banter', 'Streak flair' }) do
             assert(wow.FindText(name), label .. 'Interface shows ' .. name)
         end
         Settings:Hide()

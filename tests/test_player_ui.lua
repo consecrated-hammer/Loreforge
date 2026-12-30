@@ -3,7 +3,7 @@ local wow = require('wow')
 local function eq(a, b, why) assert(a == b, why .. ': ' .. tostring(a) .. ' ~= ' .. tostring(b)) end
 
 wow.Install({ Loreforge = { Version = '0.1.1' } })
-LoreforgeDB = nil
+LoreforgeDB = { hammerCore = { skin = 'plain' } }
 local now, combat = 100, false
 GetTime = function() return now end
 InCombatLockdown = function() return combat end

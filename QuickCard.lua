@@ -265,7 +265,7 @@ local function create()
         if Card.combatHidden or Card.closingSession then return end
         if Card.frame then Card.Dismiss() end
     end)
-    if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "LoreforgeQuickCard" end
+    HC.CloseOnEscape(f)
     f:Hide()
     Card.frame = f
     Card.Layout()
@@ -543,6 +543,25 @@ function Card.Accepting()
     return Card.IsShown() and Quick.state ~= nil and Quick.state.phase == "question"
 end
 
+-- A card, its options or an offer on screen keeps its look, and so does one
+-- that combat put away.
+HC.Skin.Own({ owner = Card, fields = { "frame", "options", "prompt", "dailyPrompt" }, busy = function()
+    if Card.combatHidden or (InCombatLockdown and InCombatLockdown()) then return true end
+    for _, key in ipairs({ "frame", "prompt", "dailyPrompt" }) do
+        if Card[key] and Card[key]:IsShown() then return true end
+    end
+    return false
+end })
+
+-- The card in the theme in use, where the player left it.
+local function current()
+    local before = Card.frame
+    HC.Skin.CatchUp(Card)
+    local f = create()
+    if f ~= before then place(f) end
+    return f
+end
+
 local function bringForward(f)
     -- The host and card share DIALOG strata. Match the joined-player window's
     -- relative level so opening from Play clears the host and its controls.
@@ -553,7 +572,7 @@ end
 function Card.Show(mode, options)
     if InCombatLockdown and InCombatLockdown() then HC.Print("Quick play opens after combat."); return end
     if ns.Campfire and ns.Campfire.offered then ns.Campfire.CloseOwned() end
-    local f = create()
+    local f = current()
     Card.HideLauncher()
     Card.HidePrompt(true)
     Card.HideDailyPrompt()
@@ -660,11 +679,12 @@ function Card.ResumeQuiz(context)
         return
     end
     Card.HideLauncher()
+    local f = current()
     Quick.Resume()
     Card.Layout()
-    Card.frame:Show()
+    f:Show()
     Card.Render()
-    bringForward(Card.frame)
+    bringForward(f)
 end
 
 function Card.ShowLauncher(context)
@@ -917,6 +937,7 @@ local function buildOptions()
     local body = o:CreateTexture(nil, "BACKGROUND")
     body:SetPoint("TOPLEFT", 1, -1); body:SetPoint("BOTTOMRIGHT", -1, 1)
     body:SetColorTexture(T.Unpack("content"))
+    body:SetShown(not T.Skin())
     o.controls = {}
     local y = -12
     section(o, "Mode", y); y = y - 18
@@ -1131,6 +1152,7 @@ function Card.Prompt(context)
     if context == "campfire" and not ns.Campfire.CanLaunch() then return end
     if InCombatLockdown and InCombatLockdown() then Card.promptAfterCombat = context; return end
     if context == "campfire" then Card.HideLauncher() end
+    HC.Skin.CatchUp(Card)
     local p = createPrompt()
     p.lfContext = context
     local campfire = context == "campfire"
@@ -1218,6 +1240,7 @@ end
 
 function Card.DailyPrompt(today)
     if InCombatLockdown and InCombatLockdown() then Card.dailyAfterCombat = true end
+    HC.Skin.CatchUp(Card)
     local p = createDailyPrompt()
     today = today or ns.Daily.Today()
     p:SetScale(Quick.SIZES[ns.db.qpSize] or 1)

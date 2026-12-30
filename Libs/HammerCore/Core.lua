@@ -8,7 +8,7 @@ local addonName, ns = ...
 local HC = {}
 ns.HammerCore = HC
 
-HC.VERSION = "0.5.5"
+HC.VERSION = "0.5.6"
 HC.addonName = addonName
 
 -- The one chat colour every addon uses for its name prefix.
@@ -34,6 +34,8 @@ local DEFAULTS = {
     -- The search box in the settings header.
     settingsSearch = true,
     previewSnap = true,
+    -- Flickering flames and the like in the painted themes.
+    themeEffects = true,
 }
 
 function HC.GetMetadata(key)
@@ -49,6 +51,23 @@ function HC.FrameName(suffix)
     return addonName .. suffix
 end
 
+-- Escape closes a window by looking its name up, so each name is listed once
+-- and points at the frame in use: painted themes keep one of each window.
+function HC.NameFrame(frame)
+    local name = frame:GetName()
+    if name then _G[name] = frame end
+end
+
+function HC.CloseOnEscape(frame)
+    local name = frame:GetName()
+    if not (UISpecialFrames and name) then return end
+    HC.NameFrame(frame)
+    for _, listed in ipairs(UISpecialFrames) do
+        if listed == name then return end
+    end
+    UISpecialFrames[#UISpecialFrames + 1] = name
+end
+
 function HC.Print(message)
     print("|cff" .. HC.CHAT_COLOUR .. HC.name .. ":|r " .. tostring(message))
 end
@@ -59,7 +78,7 @@ end
 
 -- spec fields:
 --   name, command            display name and primary slash command (no slash)
---   aliases                  extra slash commands, never advertised
+--   aliases                  extra slash commands, listed under the main one
 --   savedVariable            the addon's SavedVariables global name
 --   db                       function returning the addon's live saved table
 --   icon                     texture path for the window, minimap and About
@@ -72,12 +91,19 @@ end
 --                            (see Pages.lua)
 --   minimap                  { icon?, leftClick = fn?, leftClickLabel = "..."?,
 --                              menu = fn? returning HC.Menu items (or a table),
---                              rightClick = fn?, rightClickLabel = "..."? }
+--                              rightClick = fn?, rightClickLabel = "..."?,
+--                              page = string|fn? the settings page it opens;
+--                              nil for the last one you had open }
 --                            Right-click opens a menu: "<name> settings",
 --                            "Profiles" with profiles, a line, then `menu`'s
 --                            items. The "Minimap right-click" setting (Menu or
 --                            Settings) picks it. `rightClick` replaces all of
 --                            that and hides the setting, as before 0.5.0.
+--   broker                   { text = true?, icon?, tooltip = fn(tooltip)?,
+--                              leftClick = fn?, leftClickLabel = string|fn? }
+--                            an entry on Titan Panel and other data bars. With
+--                            `text`, HC.Broker:SetText(text) sets what it says.
+--                            Clicks match the minimap button by default.
 --   toggle, lock, unlock     { run = fn, help = "..." } shared verbs
 --   resetPosition            fn; resetSettings fn (defaults to a full wipe)
 --   window                   { width = n, height = n }
@@ -184,6 +210,7 @@ function HC:Start()
         self.combatFrame = frame
     end
     if self.Minimap then self.Minimap:Create() end
+    if self.Broker then self.Broker:Start() end
     if self.Settings then self.Settings:CreateLauncher() end
     if state and state.startupMessage then print(HC.LoginMessage(true)) end
     if self.WhatsNew then self.WhatsNew:Check() end

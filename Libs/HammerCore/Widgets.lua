@@ -213,6 +213,8 @@ function UI.Switch(parent)
     middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
     local knob = T.Icon(track:CreateTexture(nil, "OVERLAY"), "Circle.tga")
     knob:SetSize(14, 14)
+    local painted = T.Skin() ~= nil
+    if painted then HC.Skin.Part(knob, "knob", 20) end
     btn.track, btn.knob = track, knob
     local function paint(self)
         local role = self.checked and "accent" or "edge"
@@ -226,6 +228,10 @@ function UI.Switch(parent)
         else
             knob:SetPoint("LEFT", track, "LEFT", 3, 0)
             knob:SetVertexColor(T.Unpack("muted"))
+        end
+        if painted then
+            local shade = self.checked and 1 or 0.62
+            knob:SetVertexColor(shade, shade, shade)
         end
         local enabled = self.enabled ~= false
         track:SetAlpha(enabled and 1 or 0.4)
@@ -248,8 +254,29 @@ end
 
 -- Buttons keep a quiet surface so actions are visibly clickable without
 -- turning every setting into a card.  variant: nil, "primary" or "danger".
+-- "quiet" and "quietDanger" are for buttons inside a settings row: a soft fill
+-- and a thin edge that lights up when you point at it.
+local function quietSurface(button, danger)
+    local role = danger and "danger" or "accent"
+    T.Surface(button, "raised", "edge", "flat")
+    local r, g, b = T.Unpack(role)
+    local function paint(fill, edge)
+        button:SetBackdropColor(r, g, b, fill)
+        button:SetBackdropBorderColor(r, g, b, edge)
+    end
+    local function rest() paint(0.05, 0.28) end
+    rest()
+    button:HookScript("OnEnter", function(self)
+        if self.enabled ~= false then paint(0.16, 0.75) end
+    end)
+    button:HookScript("OnLeave", rest)
+    button:HookScript("OnHide", rest)
+end
+
 function UI.Button(parent, width, height, variant)
     local button
+    local quiet = variant == "quiet" or variant == "quietDanger"
+    if variant == "quietDanger" then variant = "danger" end
     if T.IsClassic() then
         -- The red panel button every 2004 options window used.
         button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -266,19 +293,26 @@ function UI.Button(parent, width, height, variant)
         button = CreateFrame("Button", nil, parent, "BackdropTemplate")
         button:SetSize(width or 160, height or 22)
         local border = variant == "danger" and "danger" or variant == "primary" and "accent" or "edge"
-        T.Surface(button, "raised", border)
+        if quiet then
+            quietSurface(button, variant == "danger")
+        else
+            T.Surface(button, "raised", border, "button")
+            if T.Skin() then HC.Skin.Pressable(button) end
+        end
         button.Text = UI.FontString(button, "GameFontHighlight", variant == "danger" and "danger" or "text")
         button.Text:SetAllPoints()
         button.Text:SetJustifyH("CENTER")
-        button:HookScript("OnEnter", function(self)
-            if self.enabled == false then return end
-            self:SetBackdropColor(T.Unpack("hover"))
-            if border == "edge" then T.Border(self, "menuEdge") end
-        end)
-        button:HookScript("OnLeave", function(self)
-            self:SetBackdropColor(T.Unpack("raised"))
-            T.Border(self, border)
-        end)
+        if not quiet then
+            button:HookScript("OnEnter", function(self)
+                if self.enabled == false then return end
+                self:SetBackdropColor(T.Unpack("hover"))
+                if border == "edge" then T.Border(self, "menuEdge") end
+            end)
+            button:HookScript("OnLeave", function(self)
+                self:SetBackdropColor(T.Unpack("raised"))
+                T.Border(self, border)
+            end)
+        end
     end
     button.SetText = function(self, text)
         self.Text:SetText(text or "")
@@ -316,6 +350,11 @@ function UI.SelectButton(parent, width, height)
     return button
 end
 
+-- How far a popup's rows sit in from its edge: a painted frame is thicker.
+function UI.MenuInset()
+    return T.Skin() and 9 or 5
+end
+
 -- One popup list shared by every dropdown.  The full-screen click catcher
 -- closes it when the player clicks anywhere else, without polling the mouse.
 -- choices() returns values, labels; it is re-read on every open so session
@@ -323,7 +362,7 @@ end
 local function popupMenu(button, choices, get, pick)
     local menu, dismiss, items = nil, nil, {}
     local function paint(item, active, hovered)
-        item:SetBackdropColor(T.Unpack((active or hovered) and "menuActive" or "rail"))
+        item:SetBackdropColor(T.Unpack((active or hovered) and "menuActive" or T.Quiet("rail")))
         item.activeBar:SetShown(active)
         T.Text(item.label, active and "text" or "muted")
     end
@@ -346,13 +385,14 @@ local function popupMenu(button, choices, get, pick)
     local function fill()
         local values, labels = choices()
         local width = button:GetWidth() or 160
-        menu:SetSize(width, math.max(1, #values) * 26 + 10)
+        local inset = UI.MenuInset()
+        menu:SetSize(width, math.max(1, #values) * 26 + inset * 2)
         for index, value in ipairs(values) do
             local item = items[index]
             if not item then
                 item = CreateFrame("Button", nil, menu, "BackdropTemplate")
-                item:SetPoint("TOPLEFT", 5, -5 - (index - 1) * 26)
-                T.Surface(item, "rail")
+                item:SetPoint("TOPLEFT", inset, -inset - (index - 1) * 26)
+                T.Surface(item, T.Quiet("rail"))
                 item.activeBar = T.Fill(item:CreateTexture(nil, "ARTWORK"), "selected")
                 item.activeBar:SetPoint("TOPLEFT")
                 item.activeBar:SetPoint("BOTTOMLEFT")
@@ -370,7 +410,7 @@ local function popupMenu(button, choices, get, pick)
                 end)
                 items[index] = item
             end
-            item:SetSize(width - 10, 24)
+            item:SetSize(width - inset * 2, 24)
             item.value = value
             item.label:SetText(labels[index] or "—")
             paint(item, get() == value, false)
@@ -383,12 +423,18 @@ local function popupMenu(button, choices, get, pick)
         if menu:IsShown() then menu:Hide(); return end
         fill()
         menu:ClearAllPoints()
-        menu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -5)
+        if self.hcMenuUp then
+            menu:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 0, 5)
+        else
+            menu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -5)
+        end
         dismiss:Show()
         menu:Show()
     end)
     return function() if menu then menu:Hide() end end
 end
+-- For a dropdown outside the page rows; button.hcMenuUp opens it upwards.
+UI.SelectMenu = popupMenu
 
 -- ── Row controls ───────────────────────────────────────────────────────────
 
@@ -519,22 +565,53 @@ function UI.Check(panel, label, hint, y, get, set, width)
 end
 
 -- A small button inside a setting's cell, such as "Test" beside a sound
--- switch.  It sits left of the switch (or at the cell's right edge).
-function UI.CellAction(row, text, width, hint)
-    local switch = row.hcCheckbox
-    local button = UI.Button(row, width or 52, 22)
-    if switch and switch.track then
-        button:SetPoint("RIGHT", switch.track, "LEFT", -14, 0)
-        switch.Text:SetPoint("RIGHT", button, "LEFT", -10, 0)
-        if button.SetFrameLevel and switch.GetFrameLevel then
-            button:SetFrameLevel((switch:GetFrameLevel() or 0) + 2)
-        end
+-- switch or a volume slider.  It sits left of the control, or at the cell's
+-- right edge when there is none.
+--
+-- A switch toggles from anywhere in its cell, and the button is only about
+-- half the cell's height.  Its click area therefore reaches the cell's top and
+-- bottom and the control beside it, so a near miss presses the button instead
+-- of quietly turning the setting off.
+function UI.CellAction(row, text, width, hint, variant)
+    local switch, slider = row.hcCheckbox, row.hcSlider
+    local track = switch and switch.track
+    local height = 22
+    local button = UI.Button(row, width or 52, height, variant or "quiet")
+    local left, right = 10, 14
+    if track then
+        button:SetPoint("RIGHT", track, "LEFT", -right, 0)
+        switch.Text:SetPoint("RIGHT", button, "LEFT", -left, 0)
+    elseif slider then
+        button:SetPoint("RIGHT", slider, "LEFT", -right, 0)
+        fitTitle(row, button)
     else
-        button:SetPoint("RIGHT", row, "RIGHT", -UI.CELL_INSET, 0)
+        right = UI.CELL_INSET
+        button:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+        if switch then switch.Text:SetPoint("RIGHT", button, "LEFT", -left, 0) else fitTitle(row, button) end
+    end
+    local over = switch or slider
+    if over and button.SetFrameLevel and over.GetFrameLevel then
+        button:SetFrameLevel((over:GetFrameLevel() or 0) + 2)
+    end
+    if switch and button.SetHitRectInsets then
+        local spare = math.max(0, ((row:GetHeight() or UI.CELL_H) - height) / 2)
+        button:SetHitRectInsets(-left, -right, -spare, -spare)
     end
     button:SetText(text)
     if hint then UI.AttachHint(button, text, hint) end
     return button
+end
+
+-- A row whose only control is a button: what it's about on the left, what it
+-- does on the button.  Use it instead of a button on its own line, which reads
+-- as a section heading.  Returns the button and the next y.
+function UI.ActionRow(panel, y, title, text, onClick, hint, width, variant)
+    local row = UI.Row(panel, y, nil, title, hint)
+    local button = UI.CellAction(row, text, width or 90, hint, variant)
+    if hint then button.hcHintTitle = title end
+    button:SetScript("OnClick", onClick)
+    button.hcRow, row.hcAction, row.hcActionText = row, button, text -- the text is searchable
+    return button, row.hcNextY
 end
 
 function UI.Slider(panel, label, hint, y, minV, maxV, step, get, set, fmt, width, inputScale)
@@ -644,8 +721,20 @@ function UI.Slider(panel, label, hint, y, minV, maxV, step, get, set, fmt, width
     box:SetScript("OnEditFocusLost", function() finish(true) end)
     s:SetScript("OnMouseDown", function() finish(true); box:ClearFocus() end)
     UI.AttachHint(box, label, hint)
+    -- The wheel steps the value only while its number is being typed.
+    -- Otherwise it scrolls the page: a slider that always took the wheel
+    -- stopped the page scrolling once it passed under the pointer, and
+    -- changed its setting without the player meaning to.
     s:EnableMouseWheel(true)
     s:SetScript("OnMouseWheel", function(self, delta)
+        if not editing then
+            local scroller = self:GetParent()
+            while scroller and not (scroller.GetVerticalScroll and scroller:GetScript("OnMouseWheel")) do
+                scroller = scroller:GetParent()
+            end
+            if scroller then scroller:GetScript("OnMouseWheel")(scroller, delta) end
+            return
+        end
         finish(true); box:ClearFocus()
         local current = self:GetValue() or get()
         self:SetValue(math.max(minV, math.min(maxV, current + delta * step)))
@@ -788,7 +877,8 @@ local function checklist(btn, panel, spec, render)
         menu:SetFrameLevel(200)
         menu:SetClampedToScreen(true)
         T.Surface(menu, "menu", "menuEdge")
-        local menuWidth, cursorY = btn:GetWidth(), -5
+        local inset = UI.MenuInset()
+        local menuWidth, cursorY = btn:GetWidth(), -inset
         controls = {}
         -- spec.bulk: Select all / Deselect all across the top, as in
         -- Blizzard's own filter menus. true sets every tickable item; a
@@ -820,9 +910,9 @@ local function checklist(btn, panel, spec, render)
                 cursorY = cursorY - 24
             else
                 local choice = CreateFrame("Button", nil, menu, "BackdropTemplate")
-                choice:SetSize(menuWidth - 10, 26)
-                choice:SetPoint("TOPLEFT", 5, cursorY)
-                T.Surface(choice, "rail")
+                choice:SetSize(menuWidth - inset * 2, 26)
+                choice:SetPoint("TOPLEFT", inset, cursorY)
+                T.Surface(choice, T.Quiet("rail"))
                 choice.check = UI.CheckButton(choice)
                 choice.check:SetPoint("LEFT", 8, 0)
                 -- The tick is drawn by a button of its own; let clicks on it
@@ -839,12 +929,12 @@ local function checklist(btn, panel, spec, render)
                     refreshChecks()
                 end)
                 choice:HookScript("OnEnter", function(self) self:SetBackdropColor(T.Unpack("menuActive")) end)
-                choice:HookScript("OnLeave", function(self) self:SetBackdropColor(T.Unpack("rail")) end)
+                choice:HookScript("OnLeave", function(self) self:SetBackdropColor(T.Unpack(T.Quiet("rail"))) end)
                 controls[#controls + 1] = choice
                 cursorY = cursorY - 28
             end
         end
-        menu:SetSize(menuWidth, -cursorY + 5)
+        menu:SetSize(menuWidth, -cursorY + inset)
         menu:SetScript("OnHide", function() dismiss:Hide() end)
         dismiss:SetScript("OnClick", function() menu:Hide() end)
         menu:Hide()
@@ -892,7 +982,12 @@ function UI.CompactMultiSelect(parent, label, hint, x, y, width, spec)
 end
 
 -- A searchable list for large catalogues such as the client's emotes.
--- spec = { items = function() -> { { value, label } }, get, set, width }
+-- It is as tall as its entries, up to PICKER_ROWS, and scrolls beyond that.
+-- Only the rows near the ones on screen exist, so a list can hold thousands.
+-- spec = { items = function() -> { { value, label } }, get, set, width,
+--          label = function(value) }, where label saves building every item to
+-- name the chosen one.
+local PICKER_ROWS, PICKER_ROW_H, PICKER_POOL = 12, 22, 40
 function UI.SearchPicker(panel, label, hint, y, spec, width, offset)
     local row = UI.Row(panel, y, UI.CELL_H, label, hint, width)
     local pickerWidth = math.min(spec.width or 220, math.floor(row.hcWidth * 0.6))
@@ -900,13 +995,16 @@ function UI.SearchPicker(panel, label, hint, y, spec, width, offset)
     button:SetPoint("RIGHT", -UI.CELL_INSET, 0)
     fitTitle(row, button)
     local function labelFor(value)
+        if spec.label then return spec.label(value) end
         for _, item in ipairs(spec.items()) do
             if item.value == value then return item.label end
         end
         return tostring(value or "—")
     end
     local function render() button:SetText(labelFor(spec.get())) end
-    local list, dismiss, rows
+    local list, dismiss, rows, first
+    local found = {}
+    local place
     local function ensure()
         if list then return end
         dismiss = CreateFrame("Button", nil, UIParent)
@@ -918,7 +1016,7 @@ function UI.SearchPicker(panel, label, hint, y, spec, width, offset)
         list:SetFrameStrata("FULLSCREEN_DIALOG")
         list:SetFrameLevel(200)
         list:SetClampedToScreen(true)
-        list:SetSize(pickerWidth, 330)
+        list:SetWidth(pickerWidth)
         T.Surface(list, "menu", "menuEdge")
         local search = CreateFrame("EditBox", nil, list, "BackdropTemplate")
         search:SetSize(pickerWidth - 16, 24)
@@ -930,52 +1028,69 @@ function UI.SearchPicker(panel, label, hint, y, spec, width, offset)
         search:SetScript("OnEscapePressed", function() list:Hide() end)
         local scroll = CreateFrame("ScrollFrame", nil, list, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", 6, -40)
-        scroll:SetPoint("BOTTOMRIGHT", -28, 6)
+        scroll.scrollBarHideable = true -- Blizzard's own switch for a short list
         local content = CreateFrame("Frame", nil, scroll)
-        content:SetSize(pickerWidth - 36, 1)
         scroll:SetScrollChild(content)
         rows = {}
         list.search, list.scroll, list.content = search, scroll, content
+        scroll:HookScript("OnVerticalScroll", function() place() end)
         list:SetScript("OnHide", function() dismiss:Hide() end)
         dismiss:SetScript("OnClick", function() list:Hide() end)
         list:Hide()
     end
-    local function populate()
-        local query = (list.search:GetText() or ""):lower()
-        local count = 0
-        for index, item in ipairs(spec.items()) do
-            local entry = rows[index]
-            if not entry then
+    -- Puts the rows around what's on screen. `again` when the list has changed.
+    function place(again)
+        local offset = tonumber(list.scroll:GetVerticalScroll()) or 0
+        local top = math.floor(offset / PICKER_ROW_H) - math.floor((PICKER_POOL - PICKER_ROWS) / 2)
+        top = math.max(0, math.min(#found - PICKER_POOL, top))
+        if top == first and not again then return end
+        first = top
+        local chosen = spec.get()
+        for index = 1, math.max(#rows, math.min(#found, PICKER_POOL)) do
+            local entry, item = rows[index], found[top + index]
+            if item and not entry then
                 entry = CreateFrame("Button", nil, list.content, "BackdropTemplate")
-                entry:SetHeight(22)
-                T.Surface(entry, "menu")
+                entry:SetHeight(PICKER_ROW_H)
+                T.Surface(entry, T.Quiet("menu"))
                 entry.label = UI.FontString(entry, "GameFontHighlightSmall")
                 entry.label:SetPoint("LEFT", 8, 0)
                 entry:HookScript("OnEnter", function(self) self:SetBackdropColor(T.Unpack("menuActive")) end)
-                entry:HookScript("OnLeave", function(self) self:SetBackdropColor(T.Unpack("menu")) end)
-                rows[index] = entry
-            end
-            if query == "" or item.label:lower():find(query, 1, true) then
-                entry:SetWidth(pickerWidth - 36)
-                entry:ClearAllPoints()
-                entry:SetPoint("TOPLEFT", 0, -count * 22)
-                entry.label:SetText(item.label)
-                T.Text(entry.label, spec.get() == item.value and "selected" or "text")
-                entry:SetScript("OnClick", function()
-                    spec.set(item.value)
+                entry:HookScript("OnLeave", function(self) self:SetBackdropColor(T.Unpack(T.Quiet("menu"))) end)
+                entry:SetScript("OnClick", function(self)
+                    spec.set(self.item.value)
                     render()
                     refreshAll(panel)
                     list:Hide()
                 end)
-                entry:Show()
-                count = count + 1
-            else
-                entry:Hide()
+                rows[index] = entry
             end
+            if item then
+                local y = -(top + index - 1) * PICKER_ROW_H
+                entry.item = item
+                entry:SetPoint("TOPLEFT", 0, y)
+                entry:SetPoint("TOPRIGHT", 0, y)
+                entry.label:SetText(item.label)
+                T.Text(entry.label, chosen == item.value and "selected" or "text")
+            end
+            if entry then entry:SetShown(item ~= nil) end
         end
-        for index = #spec.items() + 1, #rows do rows[index]:Hide() end
-        list.content:SetHeight(math.max(1, count * 22))
+    end
+    local function populate()
+        local query = (list.search:GetText() or ""):lower()
+        found = {}
+        for _, item in ipairs(spec.items()) do
+            if query == "" or item.label:lower():find(query, 1, true) then found[#found + 1] = item end
+        end
+        local count = #found
+        local scrolls = count > PICKER_ROWS
+        local gutter = scrolls and 28 or 6
+        list:SetHeight(46 + math.max(1, math.min(count, PICKER_ROWS)) * PICKER_ROW_H)
+        list.scroll:SetPoint("BOTTOMRIGHT", -gutter, 6)
+        list.content:SetSize(pickerWidth - 6 - gutter, math.max(1, count * PICKER_ROW_H))
+        local bar = rawget(list.scroll, "ScrollBar")
+        if bar then bar:SetShown(scrolls) end
         list.scroll:SetVerticalScroll(0)
+        place(true)
     end
     button:SetScript("OnClick", function(self)
         ensure()
@@ -1098,15 +1213,17 @@ end
 -- `icon` (optional) is a texture path or file ID drawn before the text, such
 -- as the spell a section is about.  A function is called on every refresh,
 -- for icons that depend on what the player knows.
+-- A section heading, with a line fading out to its right so sections are easy
+-- to find while scrolling.
 function UI.Header(panel, text, y, icon)
     y = UI.Flush(panel, y)
-    if y < -16 then y = y - 10 end
-    local fs = UI.FontString(panel, "GameFontNormalSmall", "section")
-    fs:SetText(tostring(text or ""):upper())
+    if y < -16 then y = y - 16 end
+    local fs = T.Font(UI.FontString(panel, "GameFontHighlight", "accent"), 17)
+    fs:SetText(tostring(text or ""))
     if icon then
         local tex = panel:CreateTexture(nil, "ARTWORK")
         tex:SetSize(18, 18)
-        tex:SetPoint("TOPLEFT", UI.PAD + 2, y + 3)
+        tex:SetPoint("TOPLEFT", UI.PAD + 2, y + 2)
         if tex.SetTexCoord then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
         fs.hcIcon = tex
         local function render()
@@ -1125,8 +1242,23 @@ function UI.Header(panel, text, y, icon)
     else
         fs:SetPoint("TOPLEFT", UI.PAD + 2, y)
     end
+    if not T.IsClassic() then
+        local line = panel:CreateTexture(nil, "ARTWORK")
+        line:SetHeight(1)
+        line:SetPoint("LEFT", fs, "RIGHT", 12, 0)
+        local r, g, b = T.Unpack("accent")
+        line:SetColorTexture(1, 1, 1, 1)
+        line:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.45), CreateColor(r, g, b, 0))
+        local function fit()
+            local used = (fs:GetStringWidth() or 0) + (fs.hcIcon and fs.hcIcon:IsShown() and 24 or 0) + 14
+            line:SetWidth(math.max(1, UI.CONTENT_WIDTH - used))
+        end
+        onRefresh(panel, fit)
+        fit()
+        fs.hcLine = line
+    end
     UI.RestartStripes(panel)
-    return fs, y - 22
+    return fs, y - 26
 end
 
 -- Small muted capitals above a list.

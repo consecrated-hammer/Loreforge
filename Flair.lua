@@ -63,7 +63,7 @@ function Flair.ApplyChrome(win)
     if story and win.lfIcon then win.title:SetPoint("LEFT", win.lfIcon, "RIGHT", 8, 0)
     else win.title:SetPoint("LEFT", 16, 0) end
     Flair.Typeface(win.title, story, 18, "accent", "text")
-    if win.lfParchment then win.lfParchment:SetShown(story) end
+    if win.lfParchment then win.lfParchment:SetShown(story and not win.lfPainted) end
 end
 
 -- A 1 to 4 badge on an answer button, matching the Answer 1 to 4 keys.
@@ -79,7 +79,7 @@ function Flair.AnswerBadge(b, index, role)
         local badge = CreateFrame("Frame", nil, b, "BackdropTemplate")
         badge:SetSize(20, 20)
         badge:SetPoint("LEFT", 8, 0)
-        T.Surface(badge, "field", "edge")
+        T.Surface(badge, "field", "edge", "flat")
         badge.text = HC.UI.FontString(badge, "GameFontNormal", "accent")
         badge.text:SetPoint("CENTER", 0, 0)
         badge.text:SetText(Flair.NUMBERS[index] or tostring(index))
@@ -322,7 +322,7 @@ end
 function Flair.StreakBadge(owner, parent)
     local badge = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     badge:SetSize(110, 40)
-    T.Surface(badge, "raised", "accent")
+    T.Surface(badge, "raised", "accent", "flat")
     badge.icon = badge:CreateTexture(nil, "ARTWORK")
     badge.icon:SetPoint("LEFT", 4, 0)
     if badge.icon.SetTexCoord then badge.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
