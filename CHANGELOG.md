@@ -2,9 +2,13 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-31
+
 - **A proper binding.** Loreforge's settings come in twelve themes: Ivy, Moonwell, Stable, Forge, Crypt, Tusk, Castle, Cog, Voodoo, Totem, Zephyr, and Plain for the minimalists. Switch whenever you like from **Theme** at the bottom of the window, or pick **Random** for a new look every time you open it. The quiz windows dress to match.
 - **Home colours.** On WoW Forever, your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.
-- **Signs of life.** Candles flicker, coals spark and leaves sway a little. **Theme effects** on Visibility calms them down.
+- **Fashionably late for Winter Veil.** Settings dress up in snow until 2 January, then your own theme comes back by itself. Bah humbug? Turn off **Seasonal themes** on Visibility.
+- **Signs of life.** Candles flicker, coals spark and leaves sway a little. In some themes something builds up at the foot of the menu, and you can click it to hurry it along. **Theme effects** on Visibility calms them down.
+- **Visitors welcome.** Something small from your theme turns up beside **More addons** when there's one you haven't seen there yet.
 - **Meet the family.** A new **More addons** page, at the bottom of settings, shows everything else from the same forge. Point at a card to flip it over, click it for the CurseForge link.
 
 ## [1.6.0] - 2026-12-25
