@@ -4,8 +4,9 @@ local Life = HC.Skin.Life
 
 -- Leaves grow on the vines, drop, and stay where they land until the hollow at
 -- the bottom of the menu is full.  Then something clears it, a different thing
--- each time, and it starts again.  Where it all sits is `heap` in LIFE in
--- tools/build_skins.py.  Everything here follows from the time, bar the heap's
+-- each time, and it starts again.  From a third full, clicking the heap sets
+-- that off early, and before that a click shakes the next leaves loose.  Where it all sits is `heap` in LIFE in tools/build_skins.py.
+-- Everything here follows from the time since the round began, bar the heap's
 -- shape and what clears it, which are drawn at the start of each round.
 
 local sin, cos, floor, pi, exp, min, max = math.sin, math.cos, math.floor, math.pi, math.exp, math.min, math.max
@@ -16,11 +17,13 @@ local HANG = 4                        -- seconds on the vine
 local FULL = (COUNT - 1) * EVERY + HANG + 11
 local CLEAR = 10                      -- seconds the clearing takes
 local ROUND = FULL + CLEAR
+local RIPE = math.ceil(COUNT * 0.33)    -- leaves down before a click clears them
+local SHAKEN = 0.6                    -- seconds for one still on the vine to let go
 local HALF = 17                       -- a leaf's box, from its middle
 local THIN = 0.57                     -- the least of a leaf's height that ever shows
 local MIDDLE, TOP = 110, 385          -- the hollow's middle, and where the menu's words end
 
-Life.Heap = { COUNT = COUNT, FULL = FULL, ROUND = ROUND, THIN = THIN }
+Life.Heap = { COUNT = COUNT, FULL = FULL, ROUND = ROUND, THIN = THIN, RIPE = RIPE, CLEAR = CLEAR }
 
 -- What a leaf does once the heap is full: `e` is seconds since, and the rest is
 -- how it was lying.  Returns the same, with its strength and how wide it looks.
@@ -62,15 +65,16 @@ local CLEARING = {
             end
             return x, y + 9 * near * smooth(heap.out / 40) + sin(e * 17 + leaf.index) * near * smooth(e * 2) * smooth(2.4 - e), angle, 1, shows
         end
+        -- That one goes from where it was riding.
+        if leaf == heap.hat then x, y, angle = MIDDLE + 3, heap.hatY, heap.tilt end
         local push = (x - MIDDLE) * 0.8 + 30 * (leaf.luck - 0.5)
-        if leaf == heap.hat then y = heap.hatY end
         x, y = x + push * f, y - (60 + 50 * leaf.luck) * f + 95 * f * f
         return x, y, angle + 320 * f * (leaf.luck - 0.5),
-            smooth((2.1 - f) / 0.8) * smooth((585 - y) / 30) * smooth((x - 18) / 16) * smooth((202 - x) / 16), shows
+            smooth((2.1 - f) / 0.8) * smooth((585 - y) / 30) * smooth((y - TOP) / 25) * smooth((x - 18) / 16) * smooth((202 - x) / 16), shows
     end,
     -- They sink into the ground, and toadstools come up.
     toadstools = function(leaf, e, x, y, angle, shows)
-        local gone = smooth((e - 0.6 - 1.4 * leaf.luck) / 1.6)
+        local gone = smooth((e - max(0.6 + 1.4 * leaf.luck, leaf.lands + 0.2)) / 1.6)
         return x, y + 9 * gone, angle, 1 - gone, shows + (THIN - shows) * gone
     end,
 }
@@ -93,10 +97,47 @@ local function floorAt(points, x)
     end
 end
 
+-- How far along a leaf is, `t` seconds into the round: 0 before it grows, HANG
+-- as it lets go.  Shaking hurries it to that point.
+local function age(leaf, t)
+    if t <= leaf.starts then return 0 end
+    local since = leaf.shook and t - leaf.shook
+    if not since then return t - leaf.starts end
+    return leaf.from + (HANG - leaf.from) * smooth(since / SHAKEN) + max(0, since - SHAKEN)
+end
+
+-- Shakes loose any still on the vine.
+local function shake(heap, t)
+    for _, leaf in ipairs(heap.leaves) do
+        local at = age(leaf, t)
+        if at > 0 and at < HANG and not leaf.shook then leaf.from, leaf.shook = at, t end
+    end
+end
+
+-- Settles what the clearing needs to know: when each leaf still in the air will
+-- land, and which one ends up on the fox, the last to land near the middle.
+local function ready(heap)
+    local hat, near
+    local down = 0
+    for _, leaf in ipairs(heap.leaves) do
+        local loose = leaf.shook and leaf.shook + SHAKEN or leaf.starts + HANG
+        leaf.lands = loose + leaf.time - heap.full
+        -- What's about to land counts too: the fox takes a moment to show its face.
+        if leaf.lands < 4 then down = down + 1 end
+        if leaf.lands <= 0 then
+            local off = max(22, math.abs(leaf.x - MIDDLE))
+            if not near or off <= near then hat, near = leaf, off end
+        end
+    end
+    heap.hat = hat
+    -- The fox comes up through what's there, so it starts lower in a small heap.
+    heap.foxY = heap.art.fox.y + 28 * (1 - smooth(down / COUNT))
+end
+
 -- Lays out a round: where each leaf hangs, and where it comes to rest on the
 -- ones before it.
-local function deal(heap, round)
-    local art, seed = heap.art, heap.seed + round * 7.13
+local function deal(heap)
+    local art, seed = heap.art, heap.seed + heap.round * 7.13
     local top = {}
     for x = 40, 180, 4 do top[x] = floorAt(art.floor, x) end
     local function height(x)
@@ -124,12 +165,10 @@ local function deal(heap, round)
         -- Leaning out from the vine, so it's seen against the board.
         leaf.hang = leaf.upright - leaf.side * (22 + 22 * luck(10))
         leaf.time, leaf.swing, leaf.luck = 5.4 + 1.3 * luck(11), 15 + 7 * luck(12), luck(13)
-        leaf.still = nil
-    end
-    -- The last leaf to land near the middle ends up on the fox.
-    heap.hat = nil
-    for _, leaf in ipairs(heap.leaves) do
-        if math.abs(leaf.x - MIDDLE) < 22 then heap.hat = leaf end
+        -- Its widest swing back towards the vine, at 0.6 of the way, stays inside the menu.
+        local halfway = 0.4 * vine[1] + 0.6 * x
+        leaf.swing = min(leaf.swing, (leaf.side < 0 and 202 - halfway or halfway - 12) / 1.6)
+        leaf.starts, leaf.shook, leaf.still = (index - 1) * EVERY, nil, nil
     end
     if #heap.bag == 0 then
         for name in pairs(CLEARING) do heap.bag[#heap.bag + 1] = name end
@@ -196,11 +235,11 @@ end
 local function actors(heap, e)
     local fox, art = heap.fox, heap.art.fox
     local out = heap.clearing == "fox" and e > 0 and peek(e, art.tall) or 0
-    heap.out, heap.foxTop = out, art.y - out
+    heap.out, heap.foxTop = out, heap.foxY - out
     heap.tilt = 8 * sin(e * 1.3)
     if e < 7.2 then heap.hatY = heap.foxTop + 5 end
     local blink = (e > 2.2 and e < 2.36) or (e > 4.5 and e < 4.64) or (e > 4.85 and e < 4.99) or (e > 6.5 and e < 6.66)
-    stand(heap, fox, blink and art.shut or art.open, MIDDLE, art.y, art.wide, out, out / art.tall)
+    stand(heap, fox, blink and art.shut or art.open, MIDDLE, heap.foxY, art.wide, out, out / art.tall)
     for index, cap in ipairs(heap.caps) do
         local spot, grown = heap.art.caps[index], 0
         if heap.clearing == "toadstools" then
@@ -213,37 +252,91 @@ local function actors(heap, e)
     end
 end
 
-function Life.Heap.Step(heap, t)
-    local round = floor(t / ROUND)
-    if round ~= heap.round then
-        heap.round = round
-        deal(heap, round)
+local function begin(heap, t)
+    heap.round, heap.began, heap.full = (heap.round or 0) + 1, t, FULL
+    deal(heap)
+    ready(heap)
+end
+
+-- Clears a heap that's big enough.  Says whether it did.
+function Life.Heap.Pop(heap)
+    local t = heap.now - heap.began
+    if heap.down < RIPE or t >= heap.full then return false end
+    shake(heap, t)
+    -- The rest of this round's leaves never grow.
+    for _, leaf in ipairs(heap.leaves) do
+        if leaf.starts >= t then leaf.starts = math.huge end
     end
-    t = t - round * ROUND
-    local e = t - FULL
-    if e > 0 or heap.acting ~= false then actors(heap, e) end
-    heap.acting = e > 0
-    local clear = CLEARING[heap.clearing]
-    for index, leaf in ipairs(heap.leaves) do
-        local at = t - (index - 1) * EVERY
-        if at <= 0 then
-            leaf.texture:SetAlpha(0)
-        elseif e > 0 then
-            local x, y, angle, _, shows = path(leaf, at)
-            place(heap, leaf, clear(leaf, e, x, y, angle, shows, heap))
-            leaf.still = nil
-        elseif not leaf.still then
-            place(heap, leaf, path(leaf, at))
-            leaf.still = at > HANG + leaf.time + 4
+    heap.full = t
+    ready(heap)
+    return true
+end
+
+-- What a click does: sets off a heap that's big enough, or else drops whatever
+-- is on the vines and the next two leaves with it.
+function Life.Heap.Click(heap)
+    local t = heap.now - heap.began
+    if t >= heap.full or Life.Heap.Pop(heap) then return end
+    shake(heap, t)
+    local waiting = 0
+    for _, leaf in ipairs(heap.leaves) do
+        if leaf.starts > t then
+            waiting = waiting + 1
+            if waiting <= 2 then
+                leaf.starts = t + 0.25 * (waiting - 1)
+                leaf.from, leaf.shook = 0, leaf.starts
+            else
+                leaf.starts = t + (waiting - 2) * EVERY
+            end
         end
     end
+    if waiting > 0 then heap.full = max(t, heap.leaves[COUNT].starts) + HANG + 11 end
+    ready(heap)
+end
+
+function Life.Heap.Step(heap, t)
+    if not heap.began then begin(heap, t) end
+    while t - heap.began >= heap.full + CLEAR do begin(heap, heap.began + heap.full + CLEAR) end
+    -- Under the mouse, the heap rustles.
+    local passed = max(0, min(0.1, t - (heap.now or t)))
+    heap.now = t
+    heap.stir = max(0, min(1, (heap.stir or 0) + (heap.over and 5 or -4) * passed))
+    local stir = heap.stir
+    t = t - heap.began
+    local e = t - heap.full
+    if e > 0 or heap.acting ~= false then actors(heap, e) end
+    heap.acting = e > 0
+    local clear, down = CLEARING[heap.clearing], 0
+    for index, leaf in ipairs(heap.leaves) do
+        local at = age(leaf, t)
+        local landed = at >= HANG + leaf.time
+        if landed then down = down + 1 end
+        if at <= 0 then
+            leaf.texture:SetAlpha(0)
+        elseif e > 0 or stir > 0 or not leaf.still then
+            local x, y, angle, strength, shows = path(leaf, at)
+            if landed then
+                angle = angle + 5 * stir * sin(t * 13 + index * 2.3)
+                y = y - 1.2 * stir * (0.5 + 0.5 * sin(t * 9 + index * 1.7))
+            end
+            if e > 0 then
+                local left, wide
+                x, y, angle, left, shows, wide = clear(leaf, e, x, y, angle, shows, heap)
+                place(heap, leaf, x, y, angle, strength * left, shows, wide)
+            else
+                place(heap, leaf, x, y, angle, strength, shows)
+            end
+            leaf.still = e <= 0 and stir == 0 and at > HANG + leaf.time + 4
+        end
+    end
+    heap.down = down
 end
 
 -- `make` creates a texture that hides when effects are off, and `down` is where
 -- the rail's art starts in its frame.
 function Life.Heap.Build(art, sheet, frame, down, make)
     local heap = { art = art, scale = art.scale, w = sheet[1], h = sheet[2], frame = frame, y = down,
-        leaves = {}, caps = {}, bag = {}, seed = math.random(1000) }
+        leaves = {}, caps = {}, bag = {}, down = 0, seed = math.random(1000) }
     heap.fox = make(frame, "ARTWORK", -8, "Parts.blp")
     for index in ipairs(art.caps) do heap.caps[index] = make(frame, "ARTWORK", -8, "Parts.blp") end
     for index = 1, COUNT do
@@ -254,5 +347,18 @@ function Life.Heap.Build(art, sheet, frame, down, make)
         texture:SetVertexColor(light, light, light)
         heap.leaves[index] = { index = index, texture = texture }
     end
+    -- Level with the rail, so menu buttons stay in front of it.
+    local button = CreateFrame("Button", nil, frame)
+    button:SetFrameLevel(frame:GetFrameLevel())
+    local ground = 0
+    for _, point in ipairs(art.floor) do ground = max(ground, point[2]) end
+    -- The whole hollow, vines and all.
+    button:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -(down + TOP))
+    button:SetSize(188, ground - TOP)
+    button:SetScript("OnEnter", function() heap.over = true end)
+    button:SetScript("OnLeave", function() heap.over = false end)
+    button:SetScript("OnHide", function() heap.over = false end)
+    button:SetScript("OnClick", function() Life.Heap.Click(heap) end)
+    heap.button = button
     return heap
 end
