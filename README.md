@@ -20,6 +20,9 @@ shows "Until you land" until then. LibTaxiData has no WoW Forever release
 yet, so on Forever Loreforge learns as you go. Settings > Troubleshooting
 shows whether it's installed and has a **Get LibTaxiData** link.
 
+<img src=".github/images/general-lore.png" alt="A quick play question about general lore" width="420">
+<img src=".github/images/boss-quotes.png" alt="A quick play question about boss quotes" width="420">
+
 ## What it does
 
 - **One main window.** `/lf` opens Loreforge with three tabs: **Play** for setup and the live game, **History** for finished games and **Hall of Fame** for saved player records.
