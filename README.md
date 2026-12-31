@@ -140,6 +140,7 @@ The minimap button opens Loreforge on left-click. **Minimap left-click when solo
 
 Open `/lf settings`, then use search or these tabs:
 
+- **Theme**, at the bottom of the settings window, has twelve looks to choose from, or **Random**. On WoW Forever it starts matched to your race.
 - **Interface > Presentation:** sound, theme art, round intros, storybook style, lively animations, tavern banter and streak flair.
 - **Interface > Windows:** host/player size, opacity and minimising while playing along.
 - **Quick play > Play:** timer, automatic/manual next question, Lightning length, solo main-button preference, and Categories & difficulty.
