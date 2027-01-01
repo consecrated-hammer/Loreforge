@@ -651,13 +651,15 @@ local function createHost()
     -- Secure children live in their own root, never under HammerCore settings.
     -- The state driver hides this root in combat without an insecure Hide call.
     local f = CreateFrame("Frame", "LoreforgeHostTable", UIParent, "SecureHandlerStateTemplate,BackdropTemplate")
-    f:SetSize(W, H); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+    f:SetSize(W, H); f:SetFrameStrata("DIALOG")
     if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     f:SetScale(ns.db.hostScale or 1)
+    ns.Place("hostPlace", f, "CENTER")
     f:SetMovable(true); f:EnableMouse(true)
     -- Moving and closing a secure frame wait until combat ends.
     local header = ns.WindowChrome(f, { title = "Loreforge", icon = ns.Flair.BOOK, crop = true,
         movable = function() return not InCombatLockdown() end,
+        moved = function(self) ns.SavePlace("hostPlace", self) end,
         close = function() if not InCombatLockdown() then f:Hide() end end })
     -- Escape closes the window out of combat; the combat state driver is
     -- dropped so it doesn't bring the window back afterwards.

@@ -5,6 +5,14 @@ local addonName, ns = ...
 -- tools/whatsnew_check.py fails the release without one. A `page` adds a
 -- link to that settings page.
 ns.WHATS_NEW = {
+    { version = "1.8.0", date = "2027-01-01", items = {
+        { title = "Streaks to 100", text = "The streak badge has ten looks now, all the way to 100 in a row. Your saved best gets its look too.", kind = "new" },
+        { title = "Share a streak", text = "Click the badge, your best streak in the Hall of Fame, or Share after a game to post it to party or guild chat.", kind = "new" },
+        { title = "Friendly rivalry", text = "You and other Loreforge players in your party and guild see each other's new badges. Change it under Interface > Sharing.", kind = "new", page = "Interface" },
+        { title = "Windows stay put", text = "The host window, the reopen button and the quiz prompts remember where you left them.", kind = "improved" },
+        { title = "Questions checked", text = "Corrected the Wind Blessed question and made the Primal Bite one clearer. Thanks, BuddySpike!", kind = "fix" },
+        { title = "Theme gallery", text = "Pick your theme from pictures on the new Themes page, or have a random one from just one group.", kind = "new", page = "Themes" },
+    } },
     { version = "1.7.0", date = "2026-12-31", items = {
         { title = "A proper binding", text = "Loreforge's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window, or go Random for a new look every time. The quiz windows dress to match.", kind = "new" },
         { title = "Home colours", text = "Your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.", client = "forever", kind = "new" },

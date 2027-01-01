@@ -143,9 +143,10 @@ The minimap button opens Loreforge on left-click. **Minimap left-click when solo
 
 Open `/lf settings`, then use search or these tabs:
 
-- **Theme**, at the bottom of the settings window, has twelve looks to choose from, or **Random**. On WoW Forever it starts matched to your race.
+- **Themes** in the settings menu shows every look as a picture, with **Random** for all of them or one group. On WoW Forever it starts matched to your race.
 - **Interface > Presentation:** sound, theme art, round intros, storybook style, lively animations, tavern banter and streak flair.
-- **Interface > Windows:** host/player size, opacity and minimising while playing along.
+- **Interface > Windows:** host/player size, opacity and minimising while playing along. Windows and prompts stay where you drag them.
+- **Interface > Sharing:** posting streaks to party or guild chat with a click, and trading streak news with other Loreforge players in your party and guild. The badge has ten looks between 3 and 100 in a row. Streak news starts at 10 and only people with Loreforge see it.
 - **Quick play > Play:** timer, automatic/manual next question, Lightning length, solo main-button preference, and Categories & difficulty.
 - **Quick play > Card:** artwork, animations and Small/Medium/Large size.
 - **Quick play > Flights:** takeoff behaviour, shortest flight, answer pause, landing grace, close on landing and Retail Loremaster lines.

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2027-01-01
+
+- **Streaks to 100.** The streak badge now has ten looks, changing at 15, 20, 30, 40, 50, 75 and 100 in a row as well. Your saved best streak gets its look too.
+- **Share a streak.** Click the badge, your best streak in the Hall of Fame, or **Share** after a game to post it to party or guild chat.
+- **Friendly rivalry.** Other Loreforge players in your party and guild see a line when you reach a new badge from 10, and you see theirs. Change it under Interface > Sharing.
+- **Windows stay put.** The host window, the small reopen button and the quiz prompts remember where you left them.
+- **Questions checked.** Corrected the Wind Blessed question and made the Primal Bite one clearer. Thanks, BuddySpike!
+- **Theme gallery.** Pick your theme from pictures on the new Themes page, or have a random one from just one group.
+
 ## [1.7.0] - 2026-12-31
 
 - **A proper binding.** Loreforge's settings come in twelve themes: Ivy, Moonwell, Stable, Forge, Crypt, Tusk, Castle, Cog, Voodoo, Totem, Zephyr, and Plain for the minimalists. Switch whenever you like from **Theme** at the bottom of the window, or pick **Random** for a new look every time you open it. The quiz windows dress to match.

@@ -429,6 +429,7 @@ function Quick.Answer(index)
     if right then
         s.correct, s.streak = s.correct + 1, s.streak + 1
         s.bestStreak = math.max(s.bestStreak, s.streak)
+        ns.Share.Reached(s.streak)
         record.correct = record.correct + 1
         if s.mode == "quick" then setBest("streak", s.streak) end
     else

@@ -354,5 +354,16 @@ for _, toc in ipairs({ 'Loreforge.toc', 'Loreforge_Camelot.toc' }) do
     end
     ns.Daily.Streak = streak
     card.HideDailyPrompt()
+    -- Windows go back where they were left; anything odd falls back.
+    local moved = CreateFrame('Frame', nil, UIParent)
+    moved.GetLeft, moved.GetTop = function() return 210 end, function() return 640 end
+    ns.SavePlace('hostPlace', moved)
+    ns.Place('hostPlace', moved, 'CENTER')
+    local at = moved.points[#moved.points]
+    eq(at[1], 'TOPLEFT', 'a moved window returns to its corner'); eq(at[4], 210, 'left kept'); eq(at[5], 640, 'top kept')
+    ns.db.hostPlace = { 'x' }
+    ns.Place('hostPlace', moved, 'CENTER')
+    eq(moved.points[#moved.points][1], 'CENTER', 'a bad save uses the default spot')
+    ns.db.hostPlace = nil
 end
 io.write('test_quick_card_layout: ok\n')

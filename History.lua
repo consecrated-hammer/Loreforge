@@ -270,12 +270,16 @@ function ns.BuildRecords(host)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(best.text, T.Unpack("accent"))
             for _, line in ipairs(best.detail or {}) do GameTooltip:AddLine(line, 1, 1, 1, true) end
+            if mode == "streak" and ns.Share.Enabled() then GameTooltip:AddLine("Click to share.", 1, 1, 1, true) end
             GameTooltip:Show()
         end)
         cell:SetScript("OnLeave", function(self)
             if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         end)
         cell.mode = mode
+        if mode == "streak" then
+            cell:SetScript("OnMouseUp", function(self) ns.Share.Open(self, self.streak, "saved") end)
+        end
         view.bests[index] = cell
     end
     view.copy = UI.Button(view, 150, 30)
@@ -324,6 +328,13 @@ function ns.BuildRecords(host)
             if cell.mode == "lightning" then detail = tostring(ns.db.qpLightning or 60) .. "s · " .. (detail or "") end
             if cell.mode == "daily" and ns.Daily then detail = "Best " .. ns.Daily.Best() end
             cell.detail:SetText(detail or "")
+            -- The best streak wears the look it earned, old records included.
+            if cell.mode == "streak" then
+                local _, spec = ns.Flair.StreakTier(value)
+                cell.streak = tonumber(value) or 0
+                cell.icon:SetTexture(spec and spec.icon or "Interface\\Icons\\Spell_Fire_Fire")
+                if spec then cell.text:SetText(names.streak .. " · " .. spec.label) end
+            end
         end
     end
     view:Hide()

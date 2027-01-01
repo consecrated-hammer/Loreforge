@@ -219,9 +219,11 @@ function Flair.Shake(owner, b)
 end
 
 -- A burst of three stars over a region, for a correct answer.
-function Flair.Sparkle(owner, anchor)
+-- Each slot is its own burst, so two can run at once on one owner.
+function Flair.Sparkle(owner, anchor, slot)
+    slot = slot or "lfSparkle"
     if not (owner and anchor) or not animations(owner) then return false end
-    local burst = owner.lfSparkle
+    local burst = owner[slot]
     if not burst then
         burst = CreateFrame("Frame", nil, owner)
         burst:SetSize(1, 1)
@@ -247,7 +249,7 @@ function Flair.Sparkle(owner, anchor)
             owner.lfHideOnStop = owner.lfHideOnStop or {}
             owner.lfHideOnStop[#owner.lfHideOnStop + 1] = star
         end
-        owner.lfSparkle = burst
+        owner[slot] = burst
     end
     local width = anchor.GetWidth and anchor:GetWidth() or 0
     for i, star in ipairs(burst.stars) do
@@ -298,11 +300,27 @@ end
 
 -- ── Streaks ────────────────────────────────────────────────────────────────
 
--- Tiers at 3, 5 and 10 correct in a row: icon, size and colour role.
+-- What's burning changes up to 100 in a row. The badge grows to 10, then only
+-- the icon and colour change so it always fits. Later tiers bring their own
+-- banter line.
 Flair.TIERS = {
     { at = 3, icon = "Interface\\Icons\\Spell_Fire_Fire", size = 24, role = "flavour", label = "On fire" },
     { at = 5, icon = "Interface\\Icons\\Spell_Fire_Immolation", size = 30, role = "accent", label = "Blazing" },
     { at = 10, icon = "Interface\\Icons\\Spell_Fire_SoulBurn", size = 36, role = "danger", label = "Unstoppable" },
+    { at = 15, icon = "Interface\\Icons\\Spell_Fire_MeteorStorm", size = 36, colour = { 1, 0.54, 0.29 }, label = "Meteoric",
+        quip = "%d in a row! Meteors don't miss either." },
+    { at = 20, icon = "Interface\\Icons\\Spell_Fire_Volcano", size = 36, colour = { 1, 0.69, 0.31 }, label = "Erupting",
+        quip = "%d in a row! Someone warn Blackrock Mountain." },
+    { at = 30, icon = "Interface\\Icons\\Spell_Fire_FelFire", size = 36, colour = { 0.56, 0.94, 0.29 }, label = "Felfire",
+        quip = "%d in a row! Gul'dan would like to know your secret." },
+    { at = 40, icon = "Interface\\Icons\\Spell_Fire_TwilightFire", size = 36, colour = { 0.73, 0.54, 1 }, label = "Shadowflame",
+        quip = "%d in a row! Fire isn't meant to be purple." },
+    { at = 50, icon = "Interface\\Icons\\Spell_Fire_BlueFire", size = 36, colour = { 0.42, 0.72, 1 }, label = "Blue-hot",
+        quip = "%d in a row! The blue dragons are asking for tips." },
+    { at = 75, icon = "Interface\\Icons\\Spell_Arcane_StarFire", size = 36, colour = { 0.84, 0.78, 1 }, label = "Starfall",
+        quip = "%d in a row! Every druid in Moonglade just looked up." },
+    { at = 100, icon = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras", size = 36, colour = { 1, 0.5, 0 }, label = "Legendary",
+        quip = "%d in a row! Ragnaros wants his hammer back." },
 }
 
 function Flair.StreakMilestone(streak)
@@ -318,10 +336,13 @@ function Flair.StreakTier(streak)
 end
 
 -- A flame and count beside the score line. SetStreak shows it at 3 or more,
--- grows it at each tier and hides it after a miss.
+-- changes it at each tier and hides it after a miss. Clicking it shares.
 function Flair.StreakBadge(owner, parent)
-    local badge = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local badge = CreateFrame("Button", nil, parent)
     badge:SetSize(110, 40)
+    HC.UI.AttachHint(badge, function() return badge.spec and badge.spec.label or "Streak" end,
+        function() return badge.streak .. " right in a row." .. (ns.Share.Enabled() and "\nClick to share." or "") end)
+    badge:SetScript("OnClick", function(self) ns.Share.Open(self, self.streak) end)
     badge.icon = badge:CreateTexture(nil, "ARTWORK")
     badge.icon:SetPoint("LEFT", 4, 0)
     if badge.icon.SetTexCoord then badge.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
@@ -333,7 +354,7 @@ function Flair.StreakBadge(owner, parent)
         local tier, spec = Flair.StreakTier(streak)
         if not Flair.On("streak") then tier = 0 end
         local increased = self.streak ~= nil and self.streak > 0 and (tonumber(streak) or 0) > self.streak
-        self.tier, self.streak = tier, tonumber(streak) or 0
+        self.tier, self.streak, self.spec = tier, tonumber(streak) or 0, spec
         self:SetShown(tier > 0)
         if tier == 0 then
             if self.lfWinPop then self.lfWinPop:Stop() end
@@ -342,10 +363,13 @@ function Flair.StreakBadge(owner, parent)
         self.icon:SetTexture(spec.icon)
         self.icon:SetSize(spec.size, spec.size)
         self.count:SetText(tostring(self.streak))
-        T.Text(self.count, spec.role)
+        T.Text(self.count, spec.role or "flavour")
+        if spec.colour then self.count:SetTextColor(spec.colour[1], spec.colour[2], spec.colour[3]) end
         T.Font(self.count, 10 + spec.size / 2, "OUTLINE")
+        self:SetWidth(math.ceil(12 + spec.size + (self.count:GetStringWidth() or 0)))
         if celebrate ~= false and increased and owner:IsShown() and Flair.StreakMilestone(self.streak) then
             Flair.Pop(owner, self, true)
+            if spec.at == self.streak then Flair.Sparkle(owner, self, "lfBadgeSparkle") end
         end
         return tier
     end
@@ -432,6 +456,10 @@ function Flair.Quip(bucket, key, value)
     if not Flair.On("banter") then return "" end
     local lines = Flair.BANTER[bucket]
     if not lines or key == nil then return "" end
+    if bucket == "streak" then
+        local _, spec = Flair.StreakTier(value)
+        if spec and spec.quip and spec.at == tonumber(value) then return (spec.quip:format(spec.at)) end
+    end
     key = tostring(key)
     local current = shown[bucket]
     if not (current and current.key == key) then

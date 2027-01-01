@@ -17,8 +17,17 @@ local Skin = {}
 HC.Skin = Skin
 
 Skin.PLAIN = "plain"
-Skin.ORDER = { "plain", "ivy", "moonwell", "stable", "forge", "crypt", "tusk", "castle",
-    "cog", "voodoo", "totem", "zephyr" }
+-- The Themes page's groups.  `random` is the group's own draw, and the
+-- holiday themes go last, in a group of their own.
+Skin.GROUPS = {
+    { name = "General", random = "random-general", label = "Random general", "plain", "ivy", "stable" },
+    { name = "Races", random = "random-race", label = "Random race",
+        "castle", "forge", "cog", "moonwell", "tusk", "crypt", "voodoo", "totem", "zephyr" },
+}
+Skin.ORDER = {}
+for _, group in ipairs(Skin.GROUPS) do
+    for _, key in ipairs(group) do Skin.ORDER[#Skin.ORDER + 1] = key end
+end
 -- On Forever the theme follows the player's race until they pick one.  Retail
 -- has more races than there are themes, so it starts on the addon's default,
 -- and so does any race that isn't here.
@@ -28,8 +37,17 @@ Skin.RACES = {
     Orc = "tusk", Troll = "voodoo", Tauren = "totem", Scourge = "crypt",
     Skyborne = "zephyr",
 }
--- A different painted theme each time settings opens.
+-- Named beside the theme on its card.
+local RACE_NAMES = { castle = "Human", forge = "Dwarf", cog = "Gnome", moonwell = "Night Elf", tusk = "Orc",
+    crypt = "Undead", voodoo = "Troll", totem = "Tauren", zephyr = "Skyborne" }
+-- A different theme each time settings opens: any painted one, or one of a
+-- group's.
 Skin.RANDOM = "random"
+local DRAWS = { [Skin.RANDOM] = { label = "Random" } }
+for _, key in ipairs(Skin.ORDER) do
+    if key ~= Skin.PLAIN then table.insert(DRAWS[Skin.RANDOM], key) end
+end
+for _, group in ipairs(Skin.GROUPS) do DRAWS[group.random] = group end
 -- Holiday themes: first and last day, by the realm's calendar.  Each takes over
 -- while its holiday is on.  What the player picked is never touched, so it's
 -- back by itself afterwards.
@@ -55,13 +73,13 @@ end
 
 function Skin.Label(key)
     if key == Skin.MATCH then return "Match race" end
-    if key == Skin.RANDOM then return "Random" end
+    if DRAWS[key] then return DRAWS[key].label end
     if key == Skin.PLAIN then return "Plain" end
     return HC.SkinArt[key] and HC.SkinArt[key].name or key
 end
 
 local function exists(key)
-    return key == Skin.PLAIN or key == Skin.RANDOM or HC.SkinArt[key] ~= nil
+    return key == Skin.PLAIN or DRAWS[key] ~= nil or HC.SkinArt[key] ~= nil
 end
 
 function Skin.MatchesRace()
@@ -104,13 +122,46 @@ function Skin.Seasonal()
     if key and state and state.seasonal ~= false and state.seasonSkipped ~= id then return key end
 end
 
--- What the Theme dropdown lists.
-function Skin.Choices()
-    local choices = { Skin.RANDOM, unpack(Skin.ORDER) }
-    if Skin.MatchesRace() then table.insert(choices, 1, Skin.MATCH) end
-    local season = Skin.Season()
-    if season then table.insert(choices, 1, season) end
-    return choices
+-- What the Themes page shows: a list of themes for each group.  The first list
+-- has no name, and holds the choices that aren't one theme.
+function Skin.Sections()
+    local sections = { { Skin.RANDOM } }
+    if Skin.MatchesRace() then table.insert(sections[1], 1, Skin.MATCH) end
+    for _, group in ipairs(Skin.GROUPS) do
+        local section = { name = group.name, group.random }
+        for _, key in ipairs(group) do section[#section + 1] = key end
+        sections[#sections + 1] = section
+    end
+    local seasonal = { name = "Seasonal" }
+    for _, season in ipairs(Skin.SEASONS) do seasonal[#seasonal + 1] = season.key end
+    sections[#sections + 1] = seasonal
+    return sections
+end
+
+-- The painted themes a random choice draws from, or nil for anything else.
+function Skin.Pool(key)
+    if not DRAWS[key] then return end
+    local pool = {}
+    for _, each in ipairs(DRAWS[key]) do
+        if each ~= Skin.PLAIN and HC.SkinArt[each] then pool[#pool + 1] = each end
+    end
+    return pool
+end
+
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+
+-- The quiet words beside a theme's name.
+function Skin.Note(key)
+    -- The game's own name can be too long for a card: "High Order Skyborne".
+    if key == Skin.MATCH then return RACE_NAMES[Skin.ForRace()] or UnitRace and (UnitRace("player")) or nil end
+    if key == Skin.RANDOM then return "Any theme" end
+    for _, season in ipairs(Skin.SEASONS) do
+        if season.key == key then
+            return season.from[2] .. " " .. MONTHS[season.from[1]] .. " - "
+                .. season.to[2] .. " " .. MONTHS[season.to[1]]
+        end
+    end
+    return RACE_NAMES[key]
 end
 
 local function default()
@@ -127,22 +178,22 @@ function Skin.Picked()
     return Skin.MatchesRace() and Skin.MATCH or default()
 end
 
--- What the dropdown shows.
+-- The choice in use, which the Themes page marks.
 function Skin.Using()
     return Skin.Seasonal() or Skin.Picked()
 end
 
-local function forRace()
+function Skin.ForRace()
     local race = UnitRace and select(2, UnitRace("player"))
     return race and Skin.RACES[race] or default()
 end
 
--- Draws a painted theme other than `last`. The draw holds until the next one,
--- so everything that asks in between gets the same answer.
-local function roll(last)
+-- Draws a theme from that group other than `last`. The draw holds until the
+-- next one, so everything that asks in between gets the same answer.
+local function roll(draw, last)
     local pool = {}
-    for _, key in ipairs(Skin.ORDER) do
-        if key ~= Skin.PLAIN and key ~= last and HC.SkinArt[key] then pool[#pool + 1] = key end
+    for _, key in ipairs(DRAWS[draw]) do
+        if key ~= last and (key == Skin.PLAIN or HC.SkinArt[key]) then pool[#pool + 1] = key end
     end
     Skin.rolled = pool[math.random(#pool)]
     return Skin.rolled
@@ -152,8 +203,8 @@ end
 function Skin.Chosen()
     if not Skin.Offered() then return Skin.PLAIN end
     local key = Skin.Using()
-    if key == Skin.RANDOM then return Skin.rolled or roll() end
-    return key == Skin.MATCH and forRace() or key
+    if DRAWS[key] then return Skin.rolled or roll(key) end
+    return key == Skin.MATCH and Skin.ForRace() or key
 end
 
 -- The window latches its theme as it's built, because everything on it is
@@ -192,7 +243,7 @@ function Skin.Choose(key)
         end
         if season then state.seasonSkipped = id end
         state.skin = key ~= Skin.MATCH and key or nil
-        if key == Skin.RANDOM then roll(from) end
+        if DRAWS[key] then roll(key, from) end
     end)
 end
 
@@ -206,7 +257,7 @@ function Skin.SetSeasonal(on)
     end)
 end
 
--- Settings is about to open. On Random that means another theme, and a holiday
+-- Settings is about to open. On a random choice that means another theme, and a holiday
 -- may have started or ended.  Not the first time, when there's nothing to
 -- change from, or while a question or a copy box is up, since changing would
 -- close it unanswered.
@@ -217,7 +268,8 @@ function Skin.Opening()
     if HC.Dialog:IsShown() or (copy and copy:IsShown()) then return end
     local from, rolled = Skin.Key(), Skin.rolled
     Skin.latched, Skin.today = from, nil
-    if Skin.Using() == Skin.RANDOM then roll(from) end
+    local using = Skin.Using()
+    if DRAWS[using] then roll(using, from) end
     local key = Skin.Chosen()
     local ok, err = Skin.Swap.To(key)
     if not ok then

@@ -64,7 +64,9 @@ function Settings:Ordered()
             if HC.Pages.whatsNew and HC.WhatsNew and HC.WhatsNew.Enabled() then
                 ordered[#ordered + 1] = HC.Pages.whatsNew
             end
-            for _, spec in ipairs(HC.Pages.reference) do ordered[#ordered + 1] = spec end
+            for _, spec in ipairs(HC.Pages.reference) do
+                if not spec.available or spec.available() then ordered[#ordered + 1] = spec end
+            end
         end
     end
     return ordered
@@ -132,17 +134,23 @@ local function createBody(page, build, columns, top)
     content.hcRefreshAll = page.hcRefreshAll
     -- A fixed area above the scrolling content, for a live preview that must
     -- stay in view while the settings below it scroll.
+    -- pinned.hcSetHeight(height) resizes it later, and the content follows.
     content.hcCreatePinned = function(height, width)
-        height = math.max(1, height or 1)
-        scroll:ClearAllPoints()
-        scroll:SetPoint("TOPLEFT", 0, contentTop - height)
-        scroll:SetPoint("BOTTOMRIGHT", scrollRight, 8)
-        bar:ClearAllPoints()
-        bar:SetPoint("TOPRIGHT", body, "TOPRIGHT", -edge, contentTop - height)
-        bar:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -edge, 8)
         local pinned = CreateFrame("Frame", nil, body)
         pinned:SetPoint("TOPLEFT", body, "TOPLEFT", 0, contentTop)
-        pinned:SetSize(width or UI.CONTENT_WIDTH + UI.PAD * 2, height)
+        pinned:SetWidth(width or UI.CONTENT_WIDTH + UI.PAD * 2)
+        pinned.hcSetHeight = function(tall)
+            tall = math.max(1, tall or 1)
+            pinned:SetHeight(tall)
+            scroll:ClearAllPoints()
+            scroll:SetPoint("TOPLEFT", 0, contentTop - tall)
+            scroll:SetPoint("BOTTOMRIGHT", scrollRight, 8)
+            bar:ClearAllPoints()
+            bar:SetPoint("TOPRIGHT", body, "TOPRIGHT", -edge, contentTop - tall)
+            bar:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -edge, 8)
+            updateBar()
+        end
+        pinned.hcSetHeight(height)
         pinned.hcRefresh = page.hcRefresh
         pinned.hcRefreshAll = page.hcRefreshAll
         pinned.hcHeaderOwner = body
@@ -524,11 +532,9 @@ function Settings:Create()
     if themed then version:SetPoint("LEFT", UI.PAD + footX, footY) else version:SetPoint("BOTTOMLEFT", 20, 18) end
     version:SetText(tostring(HC.VERSION_TEXT))
     self.versionText = version
-    local themeSelect = self:CreateThemeSelect(footer, 112 + footX, footY)
-    self.themeSelect = themeSelect
-    local reload = UI.Button(footer, themeSelect and 110 or 150, 30)
-    if themeSelect then
-        reload:SetPoint("LEFT", themeSelect, "RIGHT", 14, 0)
+    local reload = UI.Button(footer, 150, 30)
+    if themed then
+        reload:SetPoint("LEFT", 112 + footX, footY)
     else
         reload:SetPoint("LEFT", UI.PAD, skin and 2 or 0)
     end
@@ -985,7 +991,7 @@ function Settings:CreateSearch(header)
     box:SetPoint("TOPRIGHT", header, "TOPRIGHT", self.toolRight, self.toolTop)
     box:SetAutoFocus(false)
     box:SetFontObject(ChatFontNormal)
-    box:SetTextInsets(8, 8, 0, 0)
+    box:SetTextInsets(8, 24, 0, 0)
     if box.SetMaxLetters then box:SetMaxLetters(60) end
     T.Surface(box, "field", "edge")
     local placeholder = UI.FontString(box, "GameFontHighlightSmall", "muted")
@@ -1005,7 +1011,12 @@ function Settings:CreateSearch(header)
     results:SetClampedToScreen(true)
     results:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", 0, -4)
     T.Surface(results, "menu", "menuEdge")
-    results:SetScript("OnHide", function() dismiss:Hide() end)
+    results:SetScript("OnHide", function()
+        dismiss:Hide()
+        if not box.clear then return end
+        box.clear:SetFrameStrata(box:GetFrameStrata())
+        box.clear:SetFrameLevel(box:GetFrameLevel() + 1)
+    end)
     dismiss:SetScript("OnClick", function()
         results:Hide()
         if box.ClearFocus then box:ClearFocus() end
@@ -1024,6 +1035,7 @@ function Settings:CreateSearch(header)
     end)
     box:SetScript("OnEscapePressed", function() Settings:ClearSearch() end)
     box:SetScript("OnEditFocusGained", function() Settings:UpdateSearch() end)
+    UI.ClearButton(box, function() Settings:ClearSearch() end)
     UI.AttachHint(box, "Settings search", "Find a setting by name. Enter opens the first match.")
     self.searchBox, self.searchResults, self.searchDismiss = box, results, dismiss
     return box
@@ -1074,6 +1086,9 @@ function Settings:UpdateSearch()
     results:SetSize(width, math.max(1, #matches) * 24 + inset * 2)
     self.searchDismiss:Show()
     results:Show()
+    -- Above the sheet that catches clicks outside the results.
+    box.clear:SetFrameStrata("FULLSCREEN_DIALOG")
+    box.clear:SetFrameLevel(201)
 end
 
 function Settings:PickSearch(match)
@@ -1087,6 +1102,7 @@ function Settings:ClearSearch()
     if self.searchResults then self.searchResults:Hide() end
     if (box:GetText() or "") ~= "" then box:SetText("") end
     box.placeholder:Show()
+    box.clear:Hide()
     if box.ClearFocus then box:ClearFocus() end
 end
 
@@ -1184,32 +1200,6 @@ function Settings:CancelReload(reason)
     if self.reloadReason ~= reason then return end
     self.reloadReason = nil
     if self.reloadButton then self.reloadButton:Hide() end
-end
-
--- The Theme dropdown, for addons that offer painted themes (spec.skins).
-function Settings:CreateThemeSelect(footer, x, y)
-    local Skin = HC.Skin
-    if not (Skin and Skin.Offered()) then return end
-    local label = UI.FontString(footer, "GameFontHighlightSmall", "muted")
-    label:SetPoint("LEFT", x, y)
-    label:SetText("Theme")
-    local button = UI.SelectButton(footer, 146, 28)
-    button:SetPoint("LEFT", label, "RIGHT", 10, 0)
-    button.hcMenuUp = true
-    local function refresh() button:SetText(Skin.Label(Skin.Using())) end
-    UI.SelectMenu(button, function()
-        local labels = {}
-        local keys = Skin.Choices()
-        for index, key in ipairs(keys) do labels[index] = Skin.Label(key) end
-        return keys, labels
-    end, Skin.Using, function(key)
-        Skin.Choose(key)
-        refresh()
-    end)
-    UI.AttachHint(button, "Theme", "How " .. HC.name .. "'s windows look. Random changes it each time you open settings.")
-    refresh()
-    self.themeSelect = button
-    return button
 end
 
 function Settings:IsShown()

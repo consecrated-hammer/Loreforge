@@ -196,6 +196,15 @@ for _, toc in ipairs({ 'Loreforge.toc', 'Loreforge_Camelot.toc' }) do
         eq(streakAt(10).tier, 3, label .. 'third tier at 10')
         assert(badge.icon:GetWidth() > F.TIERS[2].size, label .. 'the biggest flame')
         assert(not f.you:GetText():find('streak', 1, true), label .. 'the flame carries the count')
+        for index, spec in ipairs(F.TIERS) do
+            eq(F.StreakTier(spec.at), index, label .. spec.at .. ' starts its own look')
+            eq(F.StreakTier(spec.at - 1), index - 1, label .. 'and not before')
+            if spec.quip then eq(F.Quip('streak', 1, spec.at), spec.quip:format(spec.at), label .. spec.at .. ' has its own line') end
+        end
+        eq(F.StreakTier(250), #F.TIERS, label .. 'past 100 keeps the last look')
+        eq(#F.TIERS, 10, label .. 'ten looks')
+        badge = streakAt(100)
+        eq(badge.icon.texture, F.TIERS[10].icon, label .. 'the hammer at 100')
         assert(not streakAt(0):IsShown(), label .. 'a miss puts the flame out')
         eq(f.streak.tier, 0, label .. 'and resets the tier')
         assert(f.you:GetText():find('You:', 1, true), label .. 'the score line stays')

@@ -257,6 +257,10 @@ local function create()
     f.primary:SetPoint("BOTTOM", -76, 22)
     f.secondary = UI.Button(f.over, 140, 30)
     f.secondary:SetPoint("BOTTOM", 76, 22)
+    f.share = UI.Button(f.over, 110, 30)
+    f.share:SetPoint("BOTTOM", 0, 22)
+    f.share:SetText("Share")
+    f.share:Hide()
 
     f:SetScript("OnUpdate", function(_, elapsed) Card.Update(elapsed) end)
     f:SetScript("OnHide", function()
@@ -449,6 +453,7 @@ function Card.Render()
         f.streak:SetText(s.streak > 0 and ("Streak " .. s.streak) or "")
     end
     f.footer:SetText(footerText(s))
+    local sharing = false
     if s.phase == "over" and s.summary then
         local summary = s.summary
         f.primary:SetWidth(summary.kind == "empty" and 180 or 140)
@@ -479,6 +484,15 @@ function Card.Render()
             f.secondary:SetScript("OnClick", function() Quick.Start("quick") end)
         end
         f.primary:Show(); f.secondary:Show()
+        -- A streak worth telling makes room for Share between the two.
+        local streak = summary.kind ~= "daily" and summary.kind ~= "empty" and ns.Share.Enabled() and s.bestStreak or 0
+        sharing = ns.Flair.StreakTier(streak) > 0
+        if sharing then
+            f.primary:SetWidth(110); f.secondary:SetWidth(110)
+            f.share:SetScript("OnClick", function(self)
+                ns.Share.Open(self, streak, summary.kind == "streak" and summary.newBest and "new" or nil)
+            end)
+        end
         if f.celebratedSummary ~= summary and summary.newBest and f:IsShown() and animated()
             and ns.Flair.BounceIn and ns.Flair.BounceIn(f, f.overTitle) then
             f.celebratedSummary = summary
@@ -492,6 +506,9 @@ function Card.Render()
         f.primary:Show()
         f.secondary:Hide()
     end
+    f.share:SetShown(sharing)
+    f.primary:ClearAllPoints(); f.primary:SetPoint("BOTTOM", sharing and -118 or -76, 22)
+    f.secondary:ClearAllPoints(); f.secondary:SetPoint("BOTTOM", sharing and 118 or 76, 22)
     Card.Layout()
     Card.Update(0)
     if Card.options and Card.options:IsShown() then Card.RefreshOptions() end
@@ -1106,7 +1123,8 @@ local function createPrompt()
     p:SetMovable(true)
     p:EnableMouse(true)
     p:SetSize(PROMPT_W, 230)
-    ns.WindowChrome(p, { title = "Loreforge", icon = ns.Flair.QUEST, close = function() Card.HidePrompt() end })
+    ns.WindowChrome(p, { title = "Loreforge", icon = ns.Flair.QUEST, close = function() Card.HidePrompt() end,
+        moved = function(self) ns.SavePlace("promptPlace", self) end })
     p.line = label(p, "GameFontHighlightLarge", "text", PROMPT_W - 40)
     p.line:SetPoint("TOPLEFT", 20, -54)
     if p.line.SetWordWrap then p.line:SetWordWrap(true) end
@@ -1141,7 +1159,7 @@ local function createPrompt()
     p.decline:SetScript("OnClick", function() Card.HidePrompt() end)
     p:SetHeight(258)
     p.Refresh = refresh
-    p:SetPoint("TOP", UIParent, "TOP", 0, -180)
+    ns.Place("promptPlace", p, "TOP", UIParent, "TOP", 0, -180)
     p:Hide()
     Card.prompt = p
     return p
@@ -1203,7 +1221,8 @@ local function createDailyPrompt()
     p:SetMovable(true)
     p:EnableMouse(true)
     p:SetSize(PROMPT_W, 210)
-    ns.WindowChrome(p, { title = "Loreforge", icon = ns.Flair.QUEST, close = function() Card.HideDailyPrompt() end })
+    ns.WindowChrome(p, { title = "Loreforge", icon = ns.Flair.QUEST, close = function() Card.HideDailyPrompt() end,
+        moved = function(self) ns.SavePlace("dailyPromptPlace", self) end })
     p.line = label(p, "GameFontHighlightLarge", "text", PROMPT_W - 40)
     p.line:SetPoint("TOPLEFT", 20, -54)
     if p.line.SetWordWrap then p.line:SetWordWrap(true) end
@@ -1232,7 +1251,7 @@ local function createDailyPrompt()
         ns.db.dailyOffer = self:GetChecked() and true or false
         self:SetChecked(ns.db.dailyOffer == false)
     end)
-    p:SetPoint("TOP", UIParent, "TOP", 0, -180)
+    ns.Place("dailyPromptPlace", p, "TOP", UIParent, "TOP", 0, -180)
     p:Hide()
     Card.dailyPrompt = p
     return p

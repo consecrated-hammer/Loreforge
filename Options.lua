@@ -68,7 +68,7 @@ HC.Settings:NewPage({ name = 'Interface', description = 'Make the quiz your own.
         { 'storybook', 'Storybook style', 'Fancy titles, parchment and numbered answers.' },
         { 'livelyAnimations', 'Animations', 'Pops, sparkles, shakes and a bouncing crown.' },
         { 'tavernBanter', 'Tavern banter', 'Quips after answers and results. Only you see them.' },
-        { 'streakFlair', 'Streak flair', 'A flame beside your score from 3 in a row.' },
+        { 'streakFlair', 'Streak flair', 'A badge beside your score from 3 in a row. It changes as you climb, up to 100.' },
     }) do
         local key = spec[1]
         _, y = UI.Check(panel, spec[2], spec[3], y,
@@ -93,6 +93,23 @@ HC.Settings:NewPage({ name = 'Interface', description = 'Make the quiz your own.
     _, y = UI.Check(panel, 'Minimise when playing along', 'Hide the main window when a game you play in starts. It comes back for the results.', y,
         function() return ns.db.hostAutoMinimise ~= false end, function(value) ns.db.hostAutoMinimise = value end)
     return resetInterface(panel, y, { 'hostScale', 'playerScale', 'windowOpacity', 'hostAutoMinimise' }, 'Reset windows')
+    end },
+    { name = 'Sharing', build = function(panel, y)
+    local _
+    _, y = UI.Header(panel, 'Chat', y, ICONS.game)
+    _, y = UI.Check(panel, 'Share to chat', 'Click a streak badge, or Share after a game, to post your streak to party or guild chat.', y,
+        function() return ns.db.shareButton ~= false end, function(value) ns.db.shareButton = value; redraw() end)
+    y = UI.Flush(panel, y)
+    _, y = UI.Header(panel, 'Other Loreforge players', y, ICONS.flair)
+    _, y = UI.Dropdown(panel, 'Share my streaks', 'Tells people who also have Loreforge when your streak badge changes. Nobody else sees it.', y,
+        { 'ALL', 'GROUP', 'GUILD', 'NONE' }, { 'Party and guild', 'Party', 'Guild', 'Off' },
+        function() return ns.db.shareStreaks end, function(value) ns.db.shareStreaks = value end)
+    _, y = UI.Dropdown(panel, 'Share from', 'The first streak worth telling people about.', y,
+        { 10, 20, 30, 50, 100 }, { '10 in a row', '20 in a row', '30 in a row', '50 in a row', '100 in a row' },
+        function() return ns.db.shareFrom end, function(value) ns.db.shareFrom = value end)
+    _, y = UI.Check(panel, 'Show their streaks', 'A line in your chat window when another Loreforge player reaches a new badge.', y,
+        function() return ns.db.showStreaks ~= false end, function(value) ns.db.showStreaks = value end)
+    return resetInterface(panel, y, { 'shareButton', 'shareStreaks', 'shareFrom', 'showStreaks' }, 'Reset sharing')
     end },
 } })
 

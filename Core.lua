@@ -9,11 +9,28 @@ ns.DEFAULTS = { rounds = 1, perRound = 15, seconds = 20, channel = "PARTY", diff
     autoMode = true, questionGap = 5, idleLimit = 3, readyCheck = true, readySeconds = 30, hostParticipates = true,
     compactChoices = false, hostAutoMinimise = true, questionArt = true, roundIntro = true, sound = true, hostScale = 1, playerScale = 1,
     windowOpacity = 1, storybook = true, livelyAnimations = true, tavernBanter = true, streakFlair = true,
+    shareButton = true, shareStreaks = "ALL", shareFrom = 10, showStreaks = true,
     setupTab = "game", seasonBoost = 3, seasonHide = true }
 -- Setup ranges. The engine and Party protocol accept wider values from older
 -- clients; the setup controls offer what makes a sensible game.
 ns.LIMITS = { rounds = { 1, 10, 1 }, perRound = { 1, 50, 1 }, seconds = { 5, 60, 5 }, questionGap = { 3, 30, 1 },
     idleLimit = { 0, 10, 1 }, readySeconds = { 5, 60, 5 } }
+-- Where the player left a window, as its top left corner. Place goes back
+-- there, or to the spot given when it hasn't been moved.
+function ns.SavePlace(key, frame)
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if type(left) == "number" and type(top) == "number" then ns.db[key] = { left, top } end
+end
+function ns.Place(key, frame, ...)
+    local at = ns.db[key]
+    frame:ClearAllPoints()
+    if type(at) == "table" and type(at[1]) == "number" and type(at[2]) == "number" then
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
+    else
+        frame:SetPoint(...)
+    end
+end
+
 HC:Init({
     name = "Loreforge", command = "loreforge", aliases = { "lf" }, savedVariable = "LoreforgeDB",
     icon = "Interface\\Icons\\INV_Misc_Book_09", db = function() return ns.db end,
@@ -243,6 +260,7 @@ loader:SetScript("OnEvent", function(self, _, loaded)
     ns.InitialiseHost()
     ns.Probe.Initialise()
     ns.Party.Initialise()
+    ns.Share.Initialise()
     ns.Player.Initialise()
     if ns.Quick then ns.Quick.Initialise() end
     if ns.Daily then ns.Daily.Initialise() end
