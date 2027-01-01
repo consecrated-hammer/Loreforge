@@ -322,7 +322,6 @@ end
 function Flair.StreakBadge(owner, parent)
     local badge = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     badge:SetSize(110, 40)
-    T.Surface(badge, "raised", "accent", "flat")
     badge.icon = badge:CreateTexture(nil, "ARTWORK")
     badge.icon:SetPoint("LEFT", 4, 0)
     if badge.icon.SetTexCoord then badge.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
