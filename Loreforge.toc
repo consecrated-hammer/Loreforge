@@ -2,7 +2,7 @@
 ## Title: Loreforge
 ## Author: consecrated-hammer
 ## Version: 1.8.0
-## X-ReleaseDate: 2026-12-31
+## X-ReleaseDate: 2027-01-01
 ## Notes: Host group and guild trivia with manual or automatic rounds, scores and records.
 ## OptionalDeps: LibTaxiData
 ## SavedVariables: LoreforgeDB
