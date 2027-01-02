@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2027-01-02
+
 - **Hall of Fame, with company.** Compare your best streak, Lightning, flight, campfire and daily streak with other Loreforge players in your party and guild. Bests swap quietly in the background once you're both on this version.
 - **Share anything.** Right-click a record or a past game, or click its share icon, to post it to party or guild chat.
 - **A fuller History.** Flights, campfires, streaks, Lightning, Quick play and daily questions are saved beside your group games, with your score, recent form and the ones that got away. Results link straight to both pages.
