@@ -2,8 +2,8 @@ local _, ns = ...
 local HC = ns.HammerCore
 
 -- Quick play: a one-click solo quiz on a small card, for flights and idle
--- moments. Nothing goes to chat, History or the party Hall of Fame; it keeps
--- its own personal bests. QuickCard.lua draws it; this file is the game:
+-- moments. Nothing goes to chat. It keeps its own personal bests, and Records.lua
+-- saves each finished run for History. QuickCard.lua draws it; this file is the game:
 --
 --   Quick play        endless; per-question timer unless Relaxed
 --   Streak            until the first miss; per-question timer unless Relaxed
@@ -261,6 +261,7 @@ function Quick.StartDaily()
     local today = Daily.Today()
     local s = { mode = "daily", correct = 0, answered = 0, streak = Daily.Streak(today), bestStreak = 0,
         started = now(), day = today.number }
+    ns.Records.Log(Quick.state)
     Quick.state = s
     local summary = Daily.Summary(today)
     if summary then
@@ -280,6 +281,22 @@ function Quick.StartDaily()
     return s
 end
 
+local function zoneName()
+    local read = GetRealZoneText or GetZoneText
+    local ok, name = pcall(read or function() end)
+    if ok and not (issecretvalue and issecretvalue(name)) and type(name) == "string" and name ~= "" then return name end
+end
+
+-- What a Quick play run draws from, for History: "General lore, mixed difficulty".
+local function setupText()
+    local on, last = 0, nil
+    for _, category in ipairs(ns.Game.CATEGORIES) do
+        if ns.db.categories[category[1]] then on, last = on + 1, category[2] end
+    end
+    local what = on == #ns.Game.CATEGORIES and "All categories" or on == 1 and last or (on .. " categories")
+    return what .. ", " .. tostring(ns.db.difficulty) .. " difficulty"
+end
+
 -- mode: a Quick.MODE key. options.countdown opens with "starting in 3".
 function Quick.Start(mode, options)
     options = options or {}
@@ -292,8 +309,13 @@ function Quick.Start(mode, options)
     if mode == "lightning" then s.length = ns.db.qpLightning end
     if mode == "flight" then
         local current = flights():Current()
-        s.flight = { from = current and current.from, to = current and current.to }
+        s.flight = { from = current and current.from, to = current and current.to, start = current and current.start }
+    elseif mode == "camping" then
+        s.zone = zoneName()
+    elseif mode == "quick" then
+        s.setup = setupText()
     end
+    ns.Records.Log(Quick.state)
     Quick.state = s
     if options.countdown then
         s.phase, s.countdownUntil = "countdown", now() + COUNTDOWN
@@ -331,6 +353,7 @@ function Quick.SetMode(mode)
 end
 
 function Quick.Close()
+    ns.Records.Log(Quick.state)
     Quick.state = nil
     changed()
 end
@@ -342,6 +365,7 @@ local function setBest(key, value, extra)
     local best = { value = value, at = stamp() }
     for k, v in pairs(extra or {}) do best[k] = v end
     bests[key] = best
+    ns.Records.Changed()
     return true
 end
 
@@ -357,6 +381,7 @@ local function setLightningBest(length, value)
     local old = bests.lightning[key]
     if value <= 0 or (old and (tonumber(old.value) or 0) >= value) then return false end
     bests.lightning[key] = { value = value, at = stamp(), length = length }
+    ns.Records.Changed()
     return true
 end
 
@@ -396,6 +421,7 @@ local function finish(s, kind)
         end
     end
     s.phase, s.summary, s.question = "over", summary, nil
+    ns.Records.Log(s)
     ns.Sound(summary.newBest and "win" or "finish")
 end
 
@@ -418,6 +444,8 @@ function Quick.Answer(index)
         end
         s.answered, s.correct = 1, right and 1 or 0
         s.streak, s.lastRight = ns.Daily.Streak(), right
+        if not right then s.missed = ns.Records.Miss(nil, s.question.text, s.question.choices[s.question.correct]) end
+        ns.Records.Changed()
         ns.Sound(right and "correct" or "wrong")
         s.phase, s.revealUntil, s.endAfterReveal = "reveal", now() + 2, "daily"
         changed()
@@ -431,9 +459,11 @@ function Quick.Answer(index)
         s.bestStreak = math.max(s.bestStreak, s.streak)
         ns.Share.Reached(s.streak)
         record.correct = record.correct + 1
-        if s.mode == "quick" then setBest("streak", s.streak) end
+        if s.mode == "quick" and setBest("streak", s.streak) then s.newBest = true end
     else
         s.streak = 0
+        s.missed = ns.Records.Miss(s.missed, s.question.text, s.question.choices[s.question.correct])
+        if s.mode == "streak" then s.endedOn = s.question.categoryLabel end
     end
     s.lastRight = right
     ns.Sound(right and "correct" or "wrong")

@@ -1040,6 +1040,7 @@ function Player.Render(model)
         Player.RefreshRestore()
         return
     end
+    ns.Records.GuestReveal(model, chosen(model))
     local previous = Player.model
     if previous and previous.id ~= model.id then Player.clicked = nil end
     Player.model = model

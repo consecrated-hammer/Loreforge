@@ -2,9 +2,10 @@ local _, ns = ...
 
 -- Telling people about a streak. Two separate ways: the player posts a line to
 -- party or guild chat themselves, or Loreforge quietly lets other Loreforge
--- players in the group and guild know when a new look is reached. The second
--- never touches chat channels, so nobody without the addon sees anything.
-local HC = ns.HC
+-- players in the group and guild know when a new look is reached, and swaps
+-- bests for the Hall of Fame (Records.lua). The second never touches chat
+-- channels, so nobody without the addon sees anything.
+local HC = ns.HammerCore
 local Share = {}
 ns.Share = Share
 
@@ -32,22 +33,33 @@ end
 function Share.Enabled() return ns.db.shareButton ~= false end
 
 -- Always from the player's own click.
-function Share.Post(channel, streak, best)
+function Share.Post(channel, text)
     if ns.Restricted() then HC.Print("Chat is locked right now. Try again after the fight."); return false end
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if type(send) ~= "function" then return false end
-    local ok = pcall(send, Share.Line(streak, best), channel)
+    local ok = pcall(send, text, channel)
     return ok
 end
 
-function Share.Items(streak, best)
+-- A titled pair of choices for one line of text.
+local function choices(items, title, text)
     local instance = grouped(INSTANCE)
-    return {
-        { text = "Share " .. streak .. " in a row", title = true },
-        { text = instance and "Instance group" or "Party", disabled = not (instance or grouped(HOME)),
-            func = function() Share.Post(instance and "INSTANCE_CHAT" or "PARTY", streak, best) end },
-        { text = "Guild", disabled = not guilded(), func = function() Share.Post("GUILD", streak, best) end },
-    }
+    items[#items + 1] = { text = title, title = true }
+    items[#items + 1] = { text = instance and "Instance group" or "Party", disabled = not (text and (instance or grouped(HOME))),
+        func = function() Share.Post(instance and "INSTANCE_CHAT" or "PARTY", text) end }
+    items[#items + 1] = { text = "Guild", disabled = not (text and guilded()), func = function() Share.Post("GUILD", text) end }
+    return items
+end
+
+function Share.Items(streak, best)
+    return choices({}, "Share " .. streak .. " in a row", Share.Line(streak, best))
+end
+
+-- The Hall of Fame's Share button: the record on show, or the lot.
+function Share.OpenRecords(anchor, kind)
+    if not Share.Enabled() then return end
+    local items = choices({}, ns.Records.KINDS[kind].name, ns.Records.Line(kind))
+    return HC.Menu:Open(choices(items, "All my bests", ns.Records.AllLine()), anchor)
 end
 
 function Share.Open(anchor, streak, best)
@@ -83,8 +95,10 @@ end
 local heard = {}
 function Share.Receive(prefix, text, channel, sender)
     if not (readable(prefix) and readable(text) and readable(channel) and readable(sender)) then return end
-    if prefix ~= Share.PREFIX or ns.db.showStreaks == false or type(text) ~= "string" or type(sender) ~= "string" then return end
+    if prefix ~= Share.PREFIX or type(text) ~= "string" or type(sender) ~= "string" then return end
     if channel ~= "PARTY" and channel ~= "RAID" and channel ~= "INSTANCE_CHAT" and channel ~= "GUILD" then return end
+    if text:sub(1, 2) == "R1" then return ns.Records.Receive(text, channel, sender) end
+    if ns.db.showStreaks == false then return end
     local streak = tonumber(text:match("^S:(%d%d%d?)$"))
     local _, spec = tierAt(streak)
     if not spec then return end

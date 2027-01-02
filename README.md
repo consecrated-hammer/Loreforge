@@ -25,7 +25,7 @@ shows whether it's installed and has a **Get LibTaxiData** link.
 
 ## What it does
 
-- **One main window.** `/lf` opens Loreforge with three tabs: **Play** for setup and the live game, **History** for finished games and **Hall of Fame** for saved player records.
+- **One main window.** `/lf` opens Loreforge with three tabs: **Play** for setup and the live game, **History** for everything you've played and **Hall of Fame** for your bests and how they compare.
 - **Quick setup.** **Short**, **Standard** and **Marathon** presets set the length in one click, and the summary line shows the question count, an estimated time in minutes and how many players are in the channel. Each category shows how many questions it has. Setup is split into **Game**, **Categories** and **Pacing & chat** tabs, and reopens on the one you used last. The Party lobby gets its own tab while it's open.
 - **Host-paced or auto-advance games.** Questions, choices and results post automatically in both modes. Auto-advance (the default) continues after a short gap; host-paced games wait at **Ask next question**. The pacing switch changes mode mid-game.
 - **The host plays along** by default, answering by click, chat or an answer key. **Practice solo** runs a private game that posts nothing to chat.
@@ -35,7 +35,8 @@ shows whether it's installed and has a **Get LibTaxiData** link.
 - **Live scores**, recaps every five questions in a plain game, streaks, named recaps and personal-best callouts.
 - **Ready checks**, an inactivity pause, and closing records for the top three players.
 - **Clear game results.** A dedicated completion view names the winner or shared win, shows your result and final standings, and keeps the last question out of the way.
-- **History and Hall of Fame.** Every finished game on this client is kept with its standings, including Party games you joined. The Hall of Fame ranks players by wins, with accuracy and best streak.
+- **History.** Group games keep their standings, including Party games you joined. Flights, campfires, streaks, Lightning, Quick play and daily questions are there too, with your score, recent form and the questions that got away. Filter by kind, and choose how much to keep under **Games and records**.
+- **Hall of Fame.** Each of your bests has a card and a leaderboard of other Loreforge players in your party and guild. **Share** posts one record or all of them to chat. Games you hosted rank players by wins, with accuracy and best streak. **Interface > Sharing** sets who receives your bests, whether you see theirs and how long they're kept.
 - **Sound cues and answer keys.** Optional sounds for invitations, new questions, the last five seconds, results and the finish. Bind **Answer 1** to **Answer 4** under Key Bindings > AddOns > Loreforge.
 - **The same HammerCore interface** as the other Consecrated Hammer addons: settings, commands, minimap button, diagnostics and About page.
 
@@ -218,7 +219,7 @@ Develop from this repository; client folders hold generated staging copies. Hamm
 
 Shipped category files are lightly obfuscated, including questions, choices and source links. They decode locally on load; this deters casual Lua browsing, not determined extraction. Readable JSONL stays in the maintainer source and is excluded from client staging.
 
-The game engine in `Game.lua` has no WoW calls. `Host.lua` owns chat, identity, roster and the main window's live game; `Setup.lua` builds the Play tab's setup and lobby; `History.lua` builds the History and Hall of Fame tabs; `Player.lua` is the joined player's window; `Options.lua` holds the settings pages. The clock and random source are injectable for tests.
+The game engine in `Game.lua` has no WoW calls. `Host.lua` owns chat, identity, roster and the main window's live game; `Setup.lua` builds the Play tab's setup and lobby; `History.lua` builds the History and Hall of Fame tabs; `Records.lua` keeps solo games and swaps bests with other players; `Player.lua` is the joined player's window; `Options.lua` holds the settings pages. The clock and random source are injectable for tests.
 
 ```sh
 docker run --rm -v "$PWD:/r:ro" -w /r nickblah/lua:5.1-alpine sh -c 'find . -name "*.lua" -not -path "./.git/*" -not -path "./.scratch/*" -print0 | xargs -0 -n1 luac -p && for test in tests/test_*.lua; do lua "$test" || exit 1; done'

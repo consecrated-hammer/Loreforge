@@ -13,7 +13,7 @@ C_ChatInfo = {
 local menu
 local tiers = { { at = 3, label = "On fire" }, { at = 10, label = "Unstoppable" }, { at = 30, label = "Felfire" }, { at = 100, label = "Legendary" } }
 for _, t in ipairs(tiers) do t.icon = "icon" .. t.at end
-local ns = { HC = { Print = function(s) printed[#printed + 1] = s end, Menu = { Open = function(_, items) menu = items; return true end } },
+local ns = { HammerCore = { Print = function(s) printed[#printed + 1] = s end, Menu = { Open = function(_, items) menu = items; return true end } },
     db = { shareButton = true, shareStreaks = "ALL", shareFrom = 10, showStreaks = true },
     Restricted = function() return locked end,
     Person = function() return { key = "me-realm" } end,

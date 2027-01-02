@@ -1,7 +1,7 @@
 local _, ns = ...
 local P = { declined = {}, logs = {} }
 ns.Party = P
-local MAX_HISTORY = 20
+local LISTED_HISTORY = 20   -- games the player window lists in combat
 local function declined(id)
     P.declinedOrder=P.declinedOrder or {}
     if not P.declined[id] then P.declinedOrder[#P.declinedOrder+1]=id end
@@ -321,7 +321,7 @@ local function store(result, allowed)
     end
     db.byId[result.id] = {text = text, allowed = allowed or {}}
     db.order[#db.order + 1] = result.id
-    while #db.order > MAX_HISTORY do db.byId[table.remove(db.order, 1)] = nil end
+    while #db.order > (ns.Records and ns.Records.Keep() or 200) do db.byId[table.remove(db.order, 1)] = nil end
     return true
 end
 function P.GameEvent(event)
@@ -463,12 +463,19 @@ function P.RequestSync()
     local c = P.client
     if c and c.joined then c.syncAt = now(); send("sync", c.id, c.hostKey, {earlyQuestions=true}, 1); render(c.model) end
 end
--- Decoded saved Party games, newest first, for the History tab.
+-- Decoded saved Party games, newest first, for the History tab. Each is
+-- decoded once a session.
+local decoded = setmetatable({}, { __mode = "k" })
+function P.ClearHistory()
+    local db = history()
+    db.order, db.byId = {}, {}
+end
 function P.SavedResults()
     local db, list = history(), {}
     for i = #db.order, 1, -1 do
         local entry = db.byId[db.order[i]]
-        local result = entry and ns.Codec.Decode(entry.text)
+        local result = entry and (decoded[entry] or ns.Codec.Decode(entry.text))
+        if result then decoded[entry] = result end
         if result then list[#list + 1] = result end
     end
     return list
@@ -483,7 +490,7 @@ function P.ShowHistory()
     end
     if not me() then ns.HammerCore.Print("Player identity is unavailable. Try history again later.");return end
     local db, list = history(), {}
-    for i = #db.order, 1, -1 do
+    for i = #db.order, math.max(1, #db.order - LISTED_HISTORY + 1), -1 do
         local entry = db.byId[db.order[i]]
         local result = entry and ns.Codec.Decode(entry.text)
         if result then

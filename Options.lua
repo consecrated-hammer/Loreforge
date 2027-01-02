@@ -109,7 +109,15 @@ HC.Settings:NewPage({ name = 'Interface', description = 'Make the quiz your own.
         function() return ns.db.shareFrom end, function(value) ns.db.shareFrom = value end)
     _, y = UI.Check(panel, 'Show their streaks', 'A line in your chat window when another Loreforge player reaches a new badge.', y,
         function() return ns.db.showStreaks ~= false end, function(value) ns.db.showStreaks = value end)
-    return resetInterface(panel, y, { 'shareButton', 'shareStreaks', 'shareFrom', 'showStreaks' }, 'Reset sharing')
+    _, y = UI.Dropdown(panel, 'Share my records', 'Swaps your bests with other Loreforge players, quietly. Nobody else sees it.', y,
+        { 'ALL', 'GROUP', 'GUILD', 'NONE' }, { 'Party and guild', 'Party', 'Guild', 'Off' },
+        function() return ns.db.shareRecords end, function(value) ns.db.shareRecords = value; ns.Records.Changed() end)
+    _, y = UI.Check(panel, 'Show their records', 'Other Loreforge players on your Hall of Fame.', y,
+        function() return ns.db.showRecords ~= false end, function(value) ns.db.showRecords = value; redraw() end)
+    _, y = UI.Dropdown(panel, 'Forget players after', 'Takes players off your Hall of Fame when you haven\'t heard from them.', y,
+        { 30, 90, 0 }, { '30 days', '90 days', 'Never' },
+        function() return ns.db.forgetPlayers end, function(value) ns.db.forgetPlayers = value; redraw() end)
+    return resetInterface(panel, y, { 'shareButton', 'shareStreaks', 'shareFrom', 'showStreaks', 'shareRecords', 'showRecords', 'forgetPlayers' }, 'Reset sharing')
     end },
 } })
 
@@ -375,13 +383,28 @@ HC.Settings:NewPage({ name = 'Games and records', columns = 1, description = 'Pl
         'The Hall of Fame tab in the main window.', 'primary', 180)
     _, y = UI.ActionButton(panel, y, 'Clear player records', ns.ConfirmClearRecords,
         'Removes this client\'s records. Asks first.', 'danger', 180)
+    _, y = UI.ActionButton(panel, y, 'Forget other players', function()
+        HC.Dialog:Confirm({ title = 'Forget other players', text = 'Remove everyone else\'s bests from your Hall of Fame?',
+            accept = 'Forget', onAccept = function() ns.Records.ClearShared(); redraw() end })
+    end, 'Removes the bests other Loreforge players shared. Yours stay. Asks first.', 'danger', 180)
+    y = UI.Flush(panel, y)
+    _, y = UI.Header(panel, 'History', y, ICONS.game)
+    _, y = UI.Dropdown(panel, 'Keep', 'Games in your history, newest first.', y,
+        { 100, 200, 500 }, { '100 games', '200 games', '500 games' },
+        function() return ns.db.historyKeep end, function(value) ns.db.historyKeep = value; redraw() end)
+    _, y = UI.Check(panel, 'Missed questions', 'Saves what you got wrong with each game.', y,
+        function() return ns.db.historyMissed ~= false end, function(value) ns.db.historyMissed = value end)
+    _, y = UI.ActionButton(panel, y, 'Open History', function() HC.Settings:Hide(); ns.OpenHost('history') end,
+        'Every game you\'ve finished.', 'primary', 180)
+    _, y = UI.ActionButton(panel, y, 'Clear history', function()
+        HC.Dialog:Confirm({ title = 'Clear history', text = 'Remove every game from this client\'s history? Your bests stay.',
+            accept = 'Clear', onAccept = function() ns.Records.ClearHistory(); redraw() end })
+    end, 'Removes this client\'s games. Bests and player records stay. Asks first.', 'danger', 180)
     y = UI.Flush(panel, y)
     _, y = UI.Header(panel, 'Party invitations', y, ICONS.party)
     _, y = UI.Check(panel, 'Show Party game invitations', 'Ask before joining another player\'s game. Party games work in Retail home Parties, including dungeons when activity restrictions are inactive.', y,
         function() return ns.db.partyInvites ~= false end, function(value) ns.db.partyInvites = value end)
     _, y = UI.Text(panel, 'Joining gives you clickable questions and sends your answers to the host. Other addons in the group can read Party addon messages.', y)
-    _, y = UI.ActionButton(panel, y, 'Open History', function() HC.Settings:Hide(); ns.OpenHost('history') end,
-        'Past games, hosted and joined.', 'primary', 180)
     _, y = UI.PageReset(panel, y, function() ns.db.partyInvites = true end, 'Reset party games')
     return y
 end)

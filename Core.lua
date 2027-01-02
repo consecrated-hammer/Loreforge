@@ -43,7 +43,8 @@ HC:Init({
         local records, serial = ns.db.records, ns.db.gameSerial
         LoreforgeDB = { records = records, gameSerial = serial, matches = ns.db.matches, partySerial = ns.db.partySerial,
             lastParty = ns.db.lastParty, pendingMatches = ns.db.pendingMatches, games = ns.db.games, activeGame = ns.db.activeGame,
-            quickBests = ns.db.quickBests, daily = ns.db.daily, dailySchedule = ns.db.dailySchedule }
+            quickBests = ns.db.quickBests, runs = ns.db.runs, missedByMatch = ns.db.missedByMatch,
+            sharedRecords = ns.db.sharedRecords, recordsAsked = ns.db.recordsAsked, daily = ns.db.daily, dailySchedule = ns.db.dailySchedule }
         ReloadUI()
     end,
     clientLabel = function() return ns.era == "classic" and "WoW Forever" or "Retail" end,
@@ -261,6 +262,7 @@ loader:SetScript("OnEvent", function(self, _, loaded)
     ns.Probe.Initialise()
     ns.Party.Initialise()
     ns.Share.Initialise()
+    ns.Records.Initialise()
     ns.Player.Initialise()
     if ns.Quick then ns.Quick.Initialise() end
     if ns.Daily then ns.Daily.Initialise() end

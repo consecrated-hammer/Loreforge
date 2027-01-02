@@ -138,10 +138,21 @@ local function trackActive()
         total = #g.run, rows = rows, date = stamp() }
 end
 
+-- What you got wrong in the game you're hosting and playing.
+local missed
+local function trackMissed()
+    local g, self = ns.game, person("player")
+    local item = g.run and g.run[g.index]
+    if not item or not self or not g:FindPlayer(self.key, self.guid) then return end
+    if not missed or missed.serial ~= g.serial then missed = { serial = g.serial } end
+    if g.answers[self.key] ~= item.correct then
+        missed.list = ns.Records.Miss(missed.list, item.text, item.choices[item.correct])
+    end
+end
+
 -- Every finished game is kept in History, newest first, including chat-only
 -- and practice games. Party games also land in the shared match history;
 -- partyId lets History show them once.
-local MAX_GAMES = 50
 local function recordGame()
     local g, list = ns.game, ns.db.games[ns.era]
     local rows, standings = {}, g:Standings(false)
@@ -153,12 +164,13 @@ local function recordGame()
     local party = ns.Party and ns.Party.host
     table.insert(list, 1, { serial = g.serial, date = stamp(), channel = g.config.channel, practice = g.config.localOnly or nil,
         rounds = g.config.rounds, perRound = g.config.perRound, players = #standings, rows = rows,
-        host = host and host.name or nil, partyId = party and party.started and party.serial == g.serial and party.id or nil })
-    while #list > MAX_GAMES do table.remove(list) end
+        host = host and host.name or nil, partyId = party and party.started and party.serial == g.serial and party.id or nil,
+        missed = missed and missed.serial == g.serial and missed.list or nil })
+    while #list > ns.Records.Keep() do table.remove(list) end
 end
 
 function ns.HostEvent(event)
-    if event == "reveal" then trackActive()
+    if event == "reveal" then trackActive(); trackMissed()
     elseif event == "recorded" then ns.db.activeGame = nil; recordGame()
     elseif event == "stopped" then ns.db.activeGame = nil end
 end
