@@ -55,11 +55,46 @@ function Share.Items(streak, best)
     return choices({}, "Share " .. streak .. " in a row", Share.Line(streak, best))
 end
 
--- The Hall of Fame's Share button: the record on show, or the lot.
+-- From a Hall of Fame card: that record, or the lot. No anchor opens the menu
+-- at the cursor.
 function Share.OpenRecords(anchor, kind)
-    if not Share.Enabled() then return end
-    local items = choices({}, ns.Records.KINDS[kind].name, ns.Records.Line(kind))
+    local text = Share.Enabled() and ns.Records.Line(kind)
+    if not text then return end
+    local items = choices({}, ns.Records.KINDS[kind].name, text)
     return HC.Menu:Open(choices(items, "All my bests", ns.Records.AllLine()), anchor)
+end
+
+-- From History: one finished game.
+function Share.OpenGame(anchor, entry)
+    local text, title = nil, nil
+    if Share.Enabled() and entry then text, title = ns.HistoryLine(entry) end
+    if not text then return end
+    return HC.Menu:Open(choices({}, title, text), anchor)
+end
+
+-- The small share mark on cards and games.
+function Share.Icon(parent, open, hint)
+    local T = HC.Theme
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(24, 24)
+    b.icon = b:CreateTexture(nil, "OVERLAY")
+    b.icon:SetSize(15, 15); b.icon:SetPoint("CENTER")
+    b.icon:SetTexture("Interface\\AddOns\\Loreforge\\Textures\\share")
+    b.icon:SetVertexColor(T.Unpack("muted"))
+    b:SetScript("OnEnter", function(self)
+        self.icon:SetVertexColor(T.Unpack("accent"))
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Share", T.Unpack("accent"))
+        GameTooltip:AddLine(hint, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function(self)
+        self.icon:SetVertexColor(T.Unpack("muted"))
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    b:SetScript("OnClick", open)
+    return b
 end
 
 function Share.Open(anchor, streak, best)

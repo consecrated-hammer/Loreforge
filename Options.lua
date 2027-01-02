@@ -97,7 +97,7 @@ HC.Settings:NewPage({ name = 'Interface', description = 'Make the quiz your own.
     { name = 'Sharing', build = function(panel, y)
     local _
     _, y = UI.Header(panel, 'Chat', y, ICONS.game)
-    _, y = UI.Check(panel, 'Share to chat', 'Click a streak badge, or Share after a game, to post your streak to party or guild chat.', y,
+    _, y = UI.Check(panel, 'Share to chat', 'Shows the share buttons. Nothing is posted until you pick party or guild.', y,
         function() return ns.db.shareButton ~= false end, function(value) ns.db.shareButton = value; redraw() end)
     y = UI.Flush(panel, y)
     _, y = UI.Header(panel, 'Other Loreforge players', y, ICONS.flair)

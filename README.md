@@ -35,8 +35,8 @@ shows whether it's installed and has a **Get LibTaxiData** link.
 - **Live scores**, recaps every five questions in a plain game, streaks, named recaps and personal-best callouts.
 - **Ready checks**, an inactivity pause, and closing records for the top three players.
 - **Clear game results.** A dedicated completion view names the winner or shared win, shows your result and final standings, and keeps the last question out of the way.
-- **History.** Group games keep their standings, including Party games you joined. Flights, campfires, streaks, Lightning, Quick play and daily questions are there too, with your score, recent form and the questions that got away. Filter by kind, and choose how much to keep under **Games and records**.
-- **Hall of Fame.** Each of your bests has a card and a leaderboard of other Loreforge players in your party and guild. **Share** posts one record or all of them to chat. Games you hosted rank players by wins, with accuracy and best streak. **Interface > Sharing** sets who receives your bests, whether you see theirs and how long they're kept.
+- **History.** Group games keep their standings, including Party games you joined. Flights, campfires, streaks, Lightning, Quick play and daily questions are there too, with your score, recent form and the questions that got away. Right-click any game to share it. Filter by kind, and choose how much to keep under **Games and records**.
+- **Hall of Fame.** Each of your bests has a card and a leaderboard of other Loreforge players in your party and guild. The share icon on a card, or a right-click, posts one record or all of them to chat. Games you hosted rank players by wins, with accuracy and best streak. **Interface > Sharing** sets who receives your bests, whether you see theirs and how long they're kept.
 - **Sound cues and answer keys.** Optional sounds for invitations, new questions, the last five seconds, results and the finish. Bind **Answer 1** to **Answer 4** under Key Bindings > AddOns > Loreforge.
 - **The same HammerCore interface** as the other Consecrated Hammer addons: settings, commands, minimap button, diagnostics and About page.
 

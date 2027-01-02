@@ -3,8 +3,8 @@
 ## [Unreleased]
 
 - **Hall of Fame, with company.** Compare your best streak, Lightning, flight, campfire and daily streak with other Loreforge players in your party and guild. Bests swap quietly in the background once you're both on this version.
-- **Share any best.** Post one record, or the lot, to party or guild chat from the Hall of Fame.
-- **A fuller History.** Flights, campfires, streaks, Lightning, Quick play and daily questions are saved beside your group games, with your score, recent form and the ones that got away.
+- **Share anything.** Right-click a record or a past game, or click its share icon, to post it to party or guild chat.
+- **A fuller History.** Flights, campfires, streaks, Lightning, Quick play and daily questions are saved beside your group games, with your score, recent form and the ones that got away. Results link straight to both pages.
 - **Your call.** Choose who sees your bests under Interface > Sharing, and how much history to keep under Games and records.
 - **Sharing fixed.** The streak share menu opens again, and other players' streaks show up in chat.
 

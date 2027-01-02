@@ -184,7 +184,7 @@ local function describeGroup(entry)
     end
     local outcome = #names > 1 and ("Shared win: " .. #names .. " players") or names[1] and ("Winner: " .. names[1]) or "No correct answers"
     out.winnerLine = #names > 0 and ((#names > 1 and "Shared win: " or "Winner: ") .. table.concat(names, ", ")) or outcome
-    out.won = #names > 0
+    out.won, out.winners, out.winner = #names > 0, #names, names[1]
     out.info = (mine and ("Hosted by " .. out.host) or outcome) .. ", " .. out.length
     if mine then
         out.right, out.best = mine.total, tonumber(mine.bestStreak)
@@ -195,6 +195,30 @@ local function describeGroup(entry)
 end
 
 local function describe(entry) return entry.kind == "run" and describeRun(entry.run) or describeGroup(entry) end
+
+-- A finished game as one line of chat, and its name for the menu.
+function ns.HistoryLine(entry)
+    local d = describe(entry)
+    local score = d.right and (d.of and (d.right .. " of " .. d.of .. " right") or (d.right .. " right"))
+    if d.run then
+        local run, text = d.run, nil
+        if run.mode == "streak" then return d.best > 0 and ns.Share.Line(d.best, run.new and "new") or nil, d.title end
+        if run.mode == "daily" then
+            return d.right > 0 and ("Loreforge: daily question right, " .. d.best .. (d.best == 1 and " day" or " days") .. " running.")
+                or "Loreforge: the daily question got me this time.", d.title
+        elseif run.mode == "flight" then text = score .. " on a flight" .. (d.title ~= "Flight" and (", " .. d.title) or "")
+        elseif run.mode == "camping" then
+            local zone = ns.Records.Place(run.zone)
+            text = score .. " at a campfire" .. (zone and (" in " .. zone) or "")
+        elseif run.mode == "lightning" then text = score .. " in " .. (run.length or 60) .. " seconds of Lightning"
+        else text = score .. " in Quick play" end
+        return "Loreforge: " .. text .. (run.new and ", a new best." or "."), d.title
+    end
+    local game = (d.title:find("^[AEIOU]") and "an " or "a ") .. d.title
+    if score then return "Loreforge: " .. (d.players > 1 and d.tag and (d.tag .. " in " .. game .. ", " .. score) or (score .. " in " .. game)) .. ".", d.title end
+    if d.winners == 1 then return "Loreforge: " .. d.winner .. " won " .. game .. ".", d.title end
+    return d.winners > 1 and ("Loreforge: " .. d.winners .. " players shared the win in " .. game .. ".") or nil, d.title
+end
 
 -- "New best", or the place among games like it.
 local function tagOf(run, runs)
@@ -269,7 +293,11 @@ function ns.BuildHistory(host)
         b.sub = label(b, "GameFontHighlightSmall", "muted", listWidth - 145); b.sub:SetPoint("TOPLEFT", 49, -26)
         b.score = label(b, "GameFontNormal", "flavour", 100); b.score:SetPoint("TOPRIGHT", -10, -8); b.score:SetJustifyH("RIGHT")
         b.tag = label(b, "GameFontHighlightSmall", "accent", 90); b.tag:SetPoint("TOPRIGHT", -10, -26); b.tag:SetJustifyH("RIGHT")
-        b:SetScript("OnClick", function(self) view.selected = self.id; view.Refresh() end)
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", function(self, button)
+            view.selected = self.id; view.Refresh()
+            if button == "RightButton" then ns.Share.OpenGame(nil, view.chosen) end
+        end)
         view.entries[i] = b
         view.days[i] = label(list, "GameFontHighlightSmall", "accent", listWidth)
     end
@@ -286,6 +314,10 @@ function ns.BuildHistory(host)
         return fs
     end
     detail.title, detail.sub = wrapped("GameFontNormalLarge", "flavour"), wrapped("GameFontHighlightSmall", "muted")
+    detail.title:SetWidth(inner - 30)
+    detail.share = ns.Share.Icon(detail, function(self) ns.Share.OpenGame(self, view.chosen) end,
+        "Post this game to party or guild chat. Right-clicking a game in the list works too.")
+    detail.share:SetPoint("TOPLEFT", inner - 24, 0)
     detail.stats = {}
     for i = 1, 3 do
         local value, name = label(detail, "GameFontNormalHuge", "accent", 105), label(detail, "GameFontHighlightSmall", "muted", 110)
@@ -331,6 +363,7 @@ function ns.BuildHistory(host)
         end
         for _, s in ipairs({ detail.standings, detail.recent, detail.away }) do s.line:Hide(); s.title:Hide() end
         put(detail.title, d.title)
+        detail.share:SetShown(ns.Share.Enabled() and ns.HistoryLine(entry) ~= nil)
         put(detail.sub, dayName(entry.date) .. ", " .. clock(entry.date) .. " · " .. d.info, 12)
         if d.right then
             local figures = { { tostring(d.right), d.of and ("right of " .. d.of) or "right" }, { d.of and percent(d.right, d.of) or "-", "accuracy" },
@@ -455,7 +488,7 @@ function ns.BuildHistory(host)
             end
         end
         chosen = chosen or first
-        view.selected = chosen and idOf(chosen)
+        view.selected, view.chosen = chosen and idOf(chosen), chosen
         view.empty:SetShown(not chosen)
         view.empty:SetText(#entries == 0 and "No finished games yet. Play one and it shows up here." or "None of these yet.")
         box:SetShown(chosen ~= nil)
@@ -505,6 +538,7 @@ function ns.BuildRecords(host)
 
     -- A card for each record; picking one opens its leaderboard.
     view.bests = {}
+    view.Pick = function(kind) view.kind = kind; view.bar:SetValue(0); view.Refresh() end
     local order = ns.Records.Order()
     local width = math.floor((L.width - 36 - GAP * (#order - 1)) / #order)
     for index, kind in ipairs(order) do
@@ -517,7 +551,7 @@ function ns.BuildRecords(host)
         cell.icon:SetTexture(ns.Records.KINDS[kind].icon)
         cell.text = label(cell, "GameFontHighlight", "text", width - 50); cell.text:SetPoint("TOPLEFT", 43, -16)
         cell.value = label(cell, "GameFontNormalHuge", "accent", width - 20); cell.value:SetPoint("TOPLEFT", 10, -45)
-        cell.detail = label(cell, "GameFontHighlightSmall", "muted", width - 16); cell.detail:SetPoint("TOPLEFT", 10, -76)
+        cell.detail = label(cell, "GameFontHighlightSmall", "muted", width - 42); cell.detail:SetPoint("TOPLEFT", 10, -76)
         cell.mode = kind
         cell:SetScript("OnEnter", function(self)
             local best = ns.Quick and ns.Quick.BestLine(kind)
@@ -530,20 +564,24 @@ function ns.BuildRecords(host)
         cell:SetScript("OnLeave", function(self)
             if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         end)
-        cell:SetScript("OnClick", function() view.kind = kind; view.bar:SetValue(0); view.Refresh() end)
+        cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        cell:SetScript("OnClick", function(_, button)
+            if button == "RightButton" then ns.Share.OpenRecords(nil, kind); return end
+            view.Pick(kind)
+        end)
+        cell.share = ns.Share.Icon(cell, function(self) ns.Share.OpenRecords(self, kind) end,
+            "Post this record to party or guild chat. Right-clicking the card works too.")
+        cell.share:SetPoint("BOTTOMRIGHT", -5, 5)
         view.bests[index] = cell
     end
 
     local row = TOP - 110
     view.leaderboardHeading = label(view, "GameFontNormalLarge", "flavour", 400)
     view.leaderboardHeading:SetPoint("TOPLEFT", 18, row - 7)
-    view.share = UI.Button(view, 80, 28, "primary")
-    view.share:SetPoint("TOPRIGHT", -18, row); view.share:SetText("Share")
-    view.share:SetScript("OnClick", function(self) ns.Share.OpenRecords(self, view.kind) end)
     view.filters = {}
     for i, spec in ipairs({ { "GUILD", "Guild" }, { "PARTY", "Party" }, { "ALL", "All" } }) do
         local b = UI.Button(view, 64, 28)
-        b:SetPoint("TOPRIGHT", -106 - (i - 1) * 70, row)
+        b:SetPoint("TOPRIGHT", -18 - (i - 1) * 70, row)
         b:SetText(spec[2]); b.key = spec[1]
         b:SetScript("OnClick", function(self) view.filter = self.key; view.bar:SetValue(0); view.Refresh() end)
         view.filters[i] = b
@@ -589,7 +627,7 @@ function ns.BuildRecords(host)
                 local board = ns.Records.Board(kind, "ALL")
                 of = #board
                 for _, entry in ipairs(board) do
-                    if entry.mine then place, value, detail = entry.rank, tostring(entry.value), recordDetail(kind, entry.record) end
+                    if entry.mine then place, value, detail = entry.rank, tostring(entry.value), kind == "flight" and short(entry.record.at) or recordDetail(kind, entry.record) end
                 end
                 if kind == "daily" then value = value or "0" end
                 if kind == "lightning" then
@@ -600,6 +638,7 @@ function ns.BuildRecords(host)
                     cell.icon:SetTexture(spec and spec.icon or ns.Records.KINDS.streak.icon)
                 end
             end
+            cell.share:SetShown(ns.Share.Enabled() and ns.Records.Line(kind) ~= nil)
             cell.text:SetText(name)
             cell.value:SetText(value or "-")
             local first = place == 1 and of > 1
@@ -615,11 +654,9 @@ function ns.BuildRecords(host)
         local games = kind == "games"
         drawCards(hosted)
         view.leaderboardHeading:SetText(games and "Games you hosted" or (ns.Records.KINDS[kind].name .. " leaderboard"))
-        view.share:SetShown(ns.Share.Enabled())
         for i, b in ipairs(view.filters) do
             b:SetShown(not games)
             choose(b, b.key == view.filter)
-            b:ClearAllPoints(); b:SetPoint("TOPRIGHT", (ns.Share.Enabled() and -106 or -18) - (i - 1) * 70, row)
         end
         local columns = games and HOSTED or BOARD
         local names = games and { "Player", "Wins", "Games", "Correct", "Accuracy", "Best streak" }
@@ -674,4 +711,20 @@ function ns.BuildRecords(host)
     end
     view:Hide()
     return view
+end
+
+-- Straight to one game, or to one record, from wherever it was played.
+function ns.OpenHistoryAt(run)
+    ns.OpenHost("history")
+    local view = ns.hostFrame and ns.hostFrame.history
+    if not view or InCombatLockdown() or not run then return end
+    view.filter, view.selected = run.mode, run
+    view.scroll.bar:SetValue(0); view.Refresh()
+end
+
+function ns.OpenRecordAt(kind)
+    ns.OpenHost("records")
+    local view = ns.hostFrame and ns.hostFrame.records
+    if not view or InCombatLockdown() then return end
+    view.Pick(ns.Records.KINDS[kind] and kind or "streak")
 end

@@ -225,9 +225,12 @@ do
     eq(f.bests[3].value.text, "-", "no flight of yours")
     local menu
     ns.HammerCore.Menu.Open = function(_, items) menu = items end
-    wow.Click(f.bests[1]); wow.Click(f.share)
+    wow.Click(f.bests[1].share)
     eq(menu[1].text, "Best streak", "this record"); eq(menu[4].text, "All my bests", "or all of them")
     menu[3].func(); eq(said[1], "GUILD|Loreforge: my best is 37 lore questions right in a row. Felfire!", "shared")
+    menu = nil; wow.Click(f.bests[1], "RightButton"); eq(menu[1].text, "Best streak", "right-click shares too")
+    menu = nil; wow.Click(f.bests[3], "RightButton"); eq(menu, nil, "nothing to share, no menu")
+    eq(f.bests[3].share:IsShown(), false, "and no icon"); eq(f.bests[1].share:IsShown(), true, "one where there is")
 
     for day = 1, 120 do
         for i, mode in ipairs({ "flight", "camping", "daily", "lightning" }) do
@@ -247,11 +250,46 @@ do
     has(h.entries[1].tag.text, " of 120", "its place among flights")
     eq(h.detail.recent.title.text, "Your last 10 flights", "the recent ones"); eq(h.detail.away.title.text, "The one that got away", "what was missed")
     eq(h.detail.missed[1].a.text, "A", "with its answer")
+    menu = nil; wow.Click(h.entries[2], "RightButton"); eq(menu[1].text, "Ratchet to Everlook", "a past game shares")
+    eq(h.selected, h.entries[2].id, "and is picked"); menu[3].func()
+    eq(said[2], "GUILD|Loreforge: 3 of 12 right on a flight, Ratchet to Everlook.", "its line")
+    menu = nil; wow.Click(h.detail.share); eq(#menu, 3, "so does the icon")
+    ns.db.shareButton = false; h.Refresh(); eq(h.detail.share:IsShown(), false, "off hides it")
+    menu = nil; wow.Click(h.entries[2], "RightButton"); eq(menu, nil, "and the right-click"); ns.db.shareButton = true
     h.scroll.GetVerticalScroll = function() return 5000 end
     h.scroll.bar:SetValue(5000)
     assert(h.entries[1]:IsShown() and h.entries[1].id ~= R.Runs()[1], "scrolling deals out later games")
     wow.Click(h.entries[2]); eq(h.selected, h.entries[2].id, "picking one further down")
     wow.Click(h.chips[2]); assert(h.empty:IsShown() and not h.detail.box:IsShown(), "an empty filter says so")
+end
+
+-- What each kind of game says, and the way to both pages from a result.
+do
+    local ns = load({ era = "classic" })
+    local function says(run) return (ns.HistoryLine({ kind = "run", date = 1, run = run })) end
+    eq(says({ mode = "streak", best = 12, correct = 12, answered = 13, new = true }), ns.Share.Line(12, "new"), "streak")
+    eq(says({ mode = "streak", best = 0, correct = 0, answered = 1 }), nil, "no streak, nothing to say")
+    eq(says({ mode = "camping", correct = 3, answered = 4, zone = "Winterspring" }), "Loreforge: 3 of 4 right at a campfire in Winterspring.", "campfire")
+    eq(says({ mode = "lightning", correct = 9, answered = 12, length = 60, new = true }), "Loreforge: 9 of 12 right in 60 seconds of Lightning, a new best.", "Lightning")
+    eq(says({ mode = "daily", correct = 1, answered = 1, best = 1 }), "Loreforge: daily question right, 1 day running.", "daily")
+    eq(says({ mode = "quick", correct = 1, answered = 2 }), "Loreforge: 1 of 2 right in Quick play.", "Quick play")
+    local rows = { { key = "ann-realm", name = "Ann-Realm", total = 6 }, { key = ns.Person("player").key, name = "Host", total = 4 } }
+    local game = { channel = "GUILD", rounds = 1, perRound = 10, rows = rows }
+    eq(ns.HistoryLine({ kind = "hosted", date = 1, game = game }), "Loreforge: 2nd of 2 in a Guild game, 4 of 10 right.", "a game you played")
+    table.remove(rows)
+    eq(ns.HistoryLine({ kind = "hosted", date = 1, game = game }), "Loreforge: Ann won a Guild game.", "one you only hosted")
+
+    ns.QuickCard.Show("streak")
+    local card = ns.QuickCard.frame
+    eq(card.toHistory:IsShown(), false, "no links mid-question")
+    answer(ns, true); tick(ns, 2.1); answer(ns, false); tick(ns, 2.6)
+    assert(card.toHistory:IsShown() and card.toFame:IsShown(), "the result links to both")
+    wow.Click(card.toHistory)
+    local host = ns.hostFrame
+    assert(host.history:IsShown() and host.history.selected == ns.Quick.state.run, "History opens on this game")
+    eq(host.history.filter, "streak", "among its kind")
+    wow.Click(card.toFame); assert(host.records:IsShown(), "and the Hall of Fame"); eq(host.records.kind, "streak", "on its record")
+    ns.QuickCard.Show("lightning"); wow.Click(card.fame); eq(host.records.kind, "lightning", "the crown works mid-game")
 end
 
 -- The real menu and chat line, not stand-ins.

@@ -885,6 +885,7 @@ function ns.OpenHost(tab)
     ns.hostTab = tab or ns.hostTab or "play"
     RegisterStateDriver(ns.hostFrame, "visibility", "[combat] hide; show")
     ns.hostFrame:Show()
+    ns.hostFrame:Raise()
     ns.RefreshHost()
 end
 

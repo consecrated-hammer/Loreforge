@@ -57,6 +57,7 @@ function Records.Log(s)
         run.seconds = math.max(0, math.floor(now() - ((s.flight and s.flight.start) or s.started)))
     end
     local runs = Records.Runs()
+    s.run = run
     table.insert(runs, 1, run)
     while #runs > Records.Keep() do table.remove(runs) end
     if ns.RefreshHost then ns.RefreshHost() end

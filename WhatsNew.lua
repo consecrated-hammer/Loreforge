@@ -7,7 +7,7 @@ local addonName, ns = ...
 ns.WHATS_NEW = {
     { version = "1.9.0", date = "2027-01-02", items = {
         { title = "Hall of Fame, with company", text = "See how your bests stack up against other Loreforge players in your party and guild. Change who sees yours under Interface > Sharing.", kind = "new", page = "Interface" },
-        { title = "Share any best", text = "Post one record, or the lot, to party or guild chat from the Hall of Fame.", kind = "new" },
+        { title = "Share anything", text = "Right-click a record or a past game, or click its share icon, to post it to party or guild chat.", kind = "new" },
         { title = "A fuller History", text = "Flights, campfires, streaks and every other solo game are saved too, along with the ones that got away.", kind = "improved", page = "Games and records" },
         { title = "Sharing fixed", text = "The streak share menu opens again, and other players' streaks show up in chat.", kind = "fix" },
     } },

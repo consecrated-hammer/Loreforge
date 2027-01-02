@@ -165,6 +165,16 @@ local function create()
     f.gear:SetScript("OnClick", function() Card.ToggleOptions() end)
     hover(f.gear, function(self) tooltip(self, "Options", { "Mode, timer, look and flights." }) end)
 
+    f.fame = CreateFrame("Button", nil, f.header)
+    f.fame:SetSize(20, 20)
+    f.fame:SetPoint("RIGHT", f.gear, "LEFT", -7, 0)
+    f.fame.icon = f.fame:CreateTexture(nil, "ARTWORK")
+    f.fame.icon:SetAllPoints()
+    f.fame.icon:SetTexture("Interface\\Icons\\INV_Crown_01")
+    f.fame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f.fame:SetScript("OnClick", function() ns.OpenRecordAt(Quick.state and Quick.state.mode) end)
+    hover(f.fame, function(self) tooltip(self, "Hall of Fame", { "Your bests, and how they compare." }) end)
+
     -- The painting, a second copy for cross-fades, and its caption band.
     f.art = f:CreateTexture(nil, "BORDER")
     f.art:SetSize(ART, ART)
@@ -257,10 +267,24 @@ local function create()
     f.primary:SetPoint("BOTTOM", -76, 22)
     f.secondary = UI.Button(f.over, 140, 30)
     f.secondary:SetPoint("BOTTOM", 76, 22)
-    f.share = UI.Button(f.over, 110, 30)
+    f.share = UI.Button(f.over, 108, 30)
     f.share:SetPoint("BOTTOM", 0, 22)
     f.share:SetText("Share")
     f.share:Hide()
+    -- Where this game went, and how it ranks.
+    local function link(text, open)
+        local b = CreateFrame("Button", nil, f.over)
+        b.Text = label(b, "GameFontHighlightSmall", "muted", 90)
+        b.Text:SetPoint("CENTER"); b.Text:SetJustifyH("CENTER"); b.Text:SetText(text)
+        b:SetSize(90, 20)
+        b:SetScript("OnEnter", function(self) T.Text(self.Text, "accent") end)
+        b:SetScript("OnLeave", function(self) T.Text(self.Text, "muted") end)
+        b:SetScript("OnClick", open)
+        b:Hide()
+        return b
+    end
+    f.toHistory = link("History", function() ns.OpenHistoryAt(Quick.state and Quick.state.run) end)
+    f.toFame = link("Hall of Fame", function() ns.OpenRecordAt(Quick.state and Quick.state.mode) end)
 
     f:SetScript("OnUpdate", function(_, elapsed) Card.Update(elapsed) end)
     f:SetScript("OnHide", function()
@@ -329,9 +353,18 @@ function Card.Layout()
         y = y + textHeight(f.overLines, 24) + 16
         top(f.overNote, PAD, y)
         y = y + textHeight(f.overNote, 28) + 16
-        local actionX = (RIGHT_W - f.primary:GetWidth() - f.secondary:GetWidth() - 12) / 2
-        top(f.primary, actionX, y); top(f.secondary, actionX + f.primary:GetWidth() + 12, y)
-        y = y + 30 + 14
+        local actions = { f.primary }
+        if f.share:IsShown() then actions[2] = f.share end
+        if f.secondary:IsShown() then actions[#actions + 1] = f.secondary end
+        local actionX = RIGHT_W - 12 * (#actions - 1)
+        for _, b in ipairs(actions) do actionX = actionX - b:GetWidth() end
+        actionX = actionX / 2
+        for _, b in ipairs(actions) do top(b, actionX, y); actionX = actionX + b:GetWidth() + 12 end
+        y = y + 30 + 10
+        if f.toHistory:IsShown() then
+            top(f.toHistory, RIGHT_W / 2 - 96, y); top(f.toFame, RIGHT_W / 2 + 6, y)
+            y = y + 20 + 6
+        end
         top(f.footer, PAD, y)
         height = math.max(ART, y + textHeight(f.footer, 14) + 14)
     end
@@ -488,7 +521,7 @@ function Card.Render()
         local streak = summary.kind ~= "daily" and summary.kind ~= "empty" and ns.Share.Enabled() and s.bestStreak or 0
         sharing = ns.Flair.StreakTier(streak) > 0
         if sharing then
-            f.primary:SetWidth(110); f.secondary:SetWidth(110)
+            f.primary:SetWidth(108); f.secondary:SetWidth(108)
             f.share:SetScript("OnClick", function(self)
                 ns.Share.Open(self, streak, summary.kind == "streak" and summary.newBest and "new" or nil)
             end)
@@ -507,8 +540,8 @@ function Card.Render()
         f.secondary:Hide()
     end
     f.share:SetShown(sharing)
-    f.primary:ClearAllPoints(); f.primary:SetPoint("BOTTOM", sharing and -118 or -76, 22)
-    f.secondary:ClearAllPoints(); f.secondary:SetPoint("BOTTOM", sharing and 118 or 76, 22)
+    local played = s.phase == "over" and s.run ~= nil
+    f.toHistory:SetShown(played); f.toFame:SetShown(played)
     Card.Layout()
     Card.Update(0)
     if Card.options and Card.options:IsShown() then Card.RefreshOptions() end
